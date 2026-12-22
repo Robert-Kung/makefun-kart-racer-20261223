@@ -2,6 +2,7 @@
 // This program hands the game in: game/ holds the race (src/ modules, art/ SVGs), screenshots/ holds
 // four frames the game rendered itself (see shots.json and game/src/shots.js). The dossier logic
 // below is the make.fun starter's, unchanged.
+// v2.0: 3 circuits, 6 colour-coded karts, 5 items, slipstream drafting, 1280x800 screenshots.
 //
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
