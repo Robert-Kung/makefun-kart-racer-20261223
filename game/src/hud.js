@@ -58,10 +58,10 @@ function drawItem(ctx, race, kart, art, cx) {
 	if (rolling) return;
 	panel(ctx, cx - 104, 121, 208, 28, 14, 'rgba(24,36,62,0.86)', null);
 	label(ctx, ITEMS[id].name, cx, 142, 20, '#fff8e6', { align: 'center' });
-	panel(ctx, cx + 58, 47, 36, 38, 8, '#9a8f86', null);
+	panel(ctx, cx + 53, 38, 112, 47, 13, 'rgba(24,36,62,0.86)', null);
 	panel(ctx, cx + 58, 43, 36, 37, 8, '#fffdf6', NAVY, 2);
 	label(ctx, 'E', cx + 76, 71, 26, NAVY, { align: 'center' });
-	label(ctx, '/ CLICK', cx + 100, 69, 19, '#ffffff', { edge: NAVY, width: 0.22 });
+	label(ctx, '/ CLICK', cx + 100, 69, 19, '#ffffff');
 }
 
 function drawDial(ctx, race, kart, right) {
@@ -104,7 +104,7 @@ function drawMinimap(ctx, race, right) {
 	const wide = 184;
 	const x0 = right - 20 - (wide + size) / 2;
 	const y0 = 34;
-	frost(ctx, right - 20 - wide, 18, wide, size + 62, 16, FROST, RIM, 2.5);
+	frost(ctx, right - 20 - wide, 18, wide, size + 62, 16, 'rgba(255,250,242,0.88)', RIM, 2.5);
 	const { track } = race;
 	const at = (s) => {
 		const f = (wrap(track, s) / track.length) * track.map.length;

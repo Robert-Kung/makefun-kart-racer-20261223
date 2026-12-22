@@ -41,7 +41,7 @@ export function createScreens(handlers) {
 		}).join('');
 		const best = Math.min(...kart.splits);
 		byId('result-splits').innerHTML = kart.splits.map((split, i) => `<li class="${split === best ? 'best' : ''}"><small>LAP ${i + 1}</small>${formatTime(split)}</li>`).join('');
-		byId('result-stats').innerHTML = [['Drift boosts', kart.turbos], ['Shortcuts', kart.cuts], ['Items used', kart.itemsUsed]].map(([name, value]) => `<li><b>${value}</b>${name}</li>`).join('');
+		byId('result-stats').innerHTML = [['Drift boosts', kart.turbos], ['Shortcuts', kart.cuts], ['Items used', kart.itemsUsed]].map(([name, value]) => `<li><b>${value}</b>${value === 1 ? name.replace(/s\b/, '') : name}</li>`).join('');
 	}
 
 	return { show, markCircuit, fillResults };
