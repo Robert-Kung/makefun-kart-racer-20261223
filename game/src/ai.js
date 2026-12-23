@@ -1,7 +1,6 @@
-// The rival drivers. Each one reads the same road the player sees and returns the same controls:
-// follow the racing line, drift the real corners, dodge slicks, gamble on the shortcut, use items.
+// The rival drivers: each reads the road the player sees and returns the same controls.
 import { KART, PLAYER, clamp } from './config.js';
-import { gap, sample, shortcutCentre, wrap } from './tracks.js';
+import { gap, gateOpen, sample, shortcutCentre, wrap } from './tracks3d.js';
 
 const CORNER = 0.0105;
 
@@ -9,7 +8,9 @@ export function createDriver(id, random) {
 	return { bias: (id % 3) - 1 + (random() - 0.5) * 0.8, cutChance: 0.3 + random() * 0.3, takeCut: random() < 0.4, lap: 0, wait: 1, tier: 1 + Math.floor(random() * 3) };
 }
 
-/** Where to be on the road: the line, bent toward the shortcut's mouth, boxes, or clear of a slick. */
+/** The ramp is always there; the gear gate is worth taking only if its gap will be in line on arrival. */
+const clearAhead = (race, kart, cut) => !cut.gate || gateOpen(race.time + gap(race.track, cut.gate - 15, kart.dist) / Math.max(kart.v * 1.1, 10));
+
 function aimFor(race, kart, driver, look) {
 	const track = race.track;
 	const cut = track.shortcut;
@@ -22,10 +23,10 @@ function aimFor(race, kart, driver, look) {
 		if (row) aim = row.offsets.reduce((best, x) => (Math.abs(x - kart.x) < Math.abs(best - kart.x) ? x : best), 99);
 	}
 	const toFork = gap(track, cut.split, s);
-	if (toFork > 0 && toFork < 62) aim = driver.takeCut ? cut.side * 5.7 : Math.min(aim * cut.side, 2.6) * cut.side;
+	if (toFork > 0 && toFork < 62) aim = driver.takeCut && clearAhead(race, kart, cut) ? cut.side * 5.7 : Math.min(aim * cut.side, 2.6) * cut.side;
 	for (const shot of race.shots) {
 		const away = gap(track, shot.dist, kart.dist);
-		if (shot.kind === 'slick' && away > 0 && away < 26 && Math.abs(shot.x - aim) < 2.3 && (kart.id + shot.owner) % 3 !== 0) aim = shot.x + (shot.x > 0 ? -2.9 : 2.9);
+		if (shot.kind === 'inkblot' && away > 0 && away < 26 && Math.abs(shot.x - aim) < 2.3 && (kart.id + shot.owner) % 3 !== 0) aim = shot.x + (shot.x > 0 ? -2.9 : 2.9);
 	}
 	return clamp(aim, -5.8, 5.8);
 }
@@ -33,10 +34,9 @@ function aimFor(race, kart, driver, look) {
 function wantsItem(race, kart, driver, curve) {
 	if (!kart.item || driver.wait > 0) return false;
 	const near = (from, to) => race.karts.some((o) => o !== kart && gap(race.track, o.dist, kart.dist) > from && gap(race.track, o.dist, kart.dist) < to);
-	if (kart.item === 'olive_oil') return near(-24, -4);
-	if (kart.item === 'boomerang') return near(4, 46);
-	if (kart.item === 'sunflare') return kart.place > 1;
-	return kart.lane === 'cut' || Math.abs(curve) < 0.004;
+	if (kart.item === 'inkblot') return near(-24, -4);
+	if (kart.item === 'thimble') return near(-14, 8);
+	return kart.place > 1 && (kart.lane === 'cut' || Math.abs(curve) < 0.006);
 }
 
 export function driveKart(race, kart, driver, dt) {

@@ -3,26 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TERRACOTTA GP: a sunlit coastal kart racer</title>
+<title>WINDUP GP: tinplate karts on a giant's workbench</title>
 <link rel="icon" href="./art/logo-emblem.svg">
 <link rel="stylesheet" href="./style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
-<canvas id="game" aria-label="Terracotta GP: race six karts over three laps, drifting, using items and finding shortcuts"></canvas>
+<canvas id="game" aria-label="Windup GP: race six wind-up karts over three laps, drifting to wind the key, using items and finding the shortcut"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
 
 <section id="title" class="page" hidden>
 	<header>
 		<img src="./art/logo-emblem.svg" alt="" width="132" height="132">
 		<div>
-			<h1>TERRACOTTA GP</h1>
-			<p>Three laps. Five rivals. Start last, finish first.</p>
+			<h1>WINDUP GP</h1>
+			<p>Six tin karts. Two giant benches. Drift to wind the key, let go to fly.</p>
 		</div>
 	</header>
-	<div id="circuits" role="group" aria-label="Choose a circuit"></div>
+	<div class="circuits" role="group" aria-label="Circuit">
+		<button><small>CIRCUIT 1</small>Drafting Desk<span>Leap the Set-Square Jump</span></button>
+		<button><small>CIRCUIT 2</small>Watchmaker's Loft<span>Time the turning Gear Gate</span></button>
+	</div>
 	<button id="start-race" class="go">START RACE</button>
 	<ul class="keys">
 		<li><kbd>W A S D</kbd> or <kbd>Arrows</kbd> drive</li>
-		<li><kbd>Space</kbd> or <kbd>Shift</kbd> hold to drift, let go to boost</li>
+		<li><kbd>Space</kbd> or <kbd>Shift</kbd> hold to drift and wind, let go to boost</li>
 		<li><kbd>E</kbd> or <kbd>Click</kbd> use item</li>
 		<li><kbd>P</kbd> pause <kbd>R</kbd> restart <kbd>M</kbd> mute</li>
 	</ul>
@@ -33,21 +38,20 @@
 		<h2>PAUSED</h2>
 		<button id="resume" class="go">RESUME</button>
 		<button id="restart-race">RESTART RACE</button>
-		<button id="quit-race">CHOOSE CIRCUIT</button>
+		<button id="quit-race">QUIT TO TITLE</button>
 	</div>
 </section>
 
 <section id="results" class="page" hidden>
 	<div class="card">
 		<header>
-			<img id="result-trophy" src="./art/trophy-gold.svg" alt="" width="104" height="104">
 			<div>
 				<h2 id="result-place">1ST PLACE</h2>
 				<p id="result-circuit"></p>
 			</div>
 		</header>
 		<table>
-			<thead><tr><th></th><th>Driver</th><th>Time</th><th>Points</th><th>Cup</th></tr></thead>
+			<thead><tr><th></th><th>Driver</th><th>Time</th></tr></thead>
 			<tbody id="result-rows"></tbody>
 		</table>
 		<ul id="result-splits"></ul>

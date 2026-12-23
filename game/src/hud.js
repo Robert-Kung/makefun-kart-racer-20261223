@@ -1,18 +1,34 @@
-// The dashboard drawn over the race: place, lap, clock, running order, item, speed and drift charge,
-// minimap, warnings and callouts. Laid out on an 800-unit-high page and scaled to the window.
-import { DRIFT_TIERS, ITEMS, ITEM_IDS, PLAYER, TAU, clamp, formatTime, lerp, ordinal } from './config.js';
-import { isDrafting } from './physics.js';
-import { wrap } from './tracks.js';
-import { alpha, circle, frost, glow, label, panel, pen, range, trace } from './paint.js';
+// The dashboard over the race, on its own canvas, 800 units high.
+import { DRIFT_TIERS, ITEMS, ITEM_IDS, PLAYER, ROAD, TAU, clamp, formatTime, ordinal } from './config.js';
+import { blend, disc, fill, label, line, panel, poly } from './draw2d.js';
+import { hash } from './random.js';
+import { CIRCUITS, wrap } from './tracks3d.js';
 
-const CREAM = 'rgba(255,248,230,0.94)';
-const FROST = 'rgba(255,246,226,0.6)';
-const RIM = 'rgba(255,252,242,0.9)';
+const PAPER = 'rgba(253,247,232,0.96)';
+const INK = 'rgba(26,36,58,0.88)';
 const NAVY = '#1d2b45';
-const RED = '#c4452b';
+const RED = '#c92a2a';
+const ITALIC = 'italic 900';
+
+const centred = (ctx, text, x, y, size, color, options) => label(ctx, text, x, y, size, color, { align: 'center', ...options });
+const alpha = (color, a) => color + Math.round(a * 255).toString(16).padStart(2, '0');
+
+function glow(ctx, x, y, r, color, strength = 1) {
+	disc(ctx, x, y, r, blend(ctx, [x, y, 0, x, y, r], [[0, alpha(color, strength)], [0.4, alpha(color, strength * 0.45)], [1, alpha(color, 0)]]));
+}
+
+function card(ctx, x, y, w, h, r, fill = PAPER) {
+	ctx.save();
+	ctx.shadowColor = 'rgba(60,34,14,0.4)';
+	ctx.shadowBlur = 12;
+	ctx.shadowOffsetY = 4;
+	panel(ctx, x, y, w, h, r, fill);
+	ctx.restore();
+	panel(ctx, x + 4, y + 4, w - 8, h - 8, Math.max(2, r - 3), 'rgba(0,0,0,0)', 'rgba(29,43,69,0.28)', 1.5);
+}
 
 function drawLap(ctx, race, kart) {
-	frost(ctx, 20, 18, 252, 74, 14, FROST, RIM, 2.5);
+	card(ctx, 20, 18, 252, 74, 12);
 	label(ctx, 'LAP', 34, 68, 26, RED);
 	label(ctx, `${Math.min(kart.lap, race.laps)}/${race.laps}`, 80, 74, 54, NAVY);
 	label(ctx, formatTime(kart.finished ? kart.finishTime : race.time), 260, 52, 27, NAVY, { align: 'right' });
@@ -21,14 +37,14 @@ function drawLap(ctx, race, kart) {
 }
 
 function drawOrder(ctx, race) {
-	frost(ctx, 20, 100, 134, 158, 12, 'rgba(24,36,62,0.46)', 'rgba(255,252,242,0.45)', 1.5);
+	panel(ctx, 20, 102, 134, 158, 12, 'rgba(26,36,58,0.8)');
 	race.order.forEach((kart, i) => {
-		const y = 104 + i * 25;
+		const y = 106 + i * 25;
 		const mine = kart.id === PLAYER;
 		if (mine) panel(ctx, 23, y, 128, 25, 8, 'rgba(255,248,230,0.95)', RED, 2.5);
 		label(ctx, String(i + 1), 31, y + 19, 18, mine ? NAVY : '#fff8e6');
 		panel(ctx, 46, y + 4.5, 26, 16, 5, kart.racer.color, '#ffffff', 1.2);
-		label(ctx, kart.racer.number, 59, y + 18, 14, '#ffffff', { align: 'center' });
+		centred(ctx, kart.racer.number, 59, y + 18, 14, '#ffffff');
 		label(ctx, kart.racer.driver.toUpperCase(), 79, y + 19, 17, mine ? NAVY : '#fff8e6');
 	});
 }
@@ -36,117 +52,100 @@ function drawOrder(ctx, race) {
 function drawPlace(ctx, kart) {
 	const text = ordinal(kart.place);
 	const color = ['#ffd23f', '#f4f1ea', '#ffab6b'][kart.place - 1] ?? '#fff8e6';
-	label(ctx, text[0], 26, 774, 150, color, { edge: NAVY, italic: true, width: 0.13 });
-	label(ctx, text.slice(1), 104, 712, 58, color, { edge: NAVY, italic: true, width: 0.2 });
-	label(ctx, '/ 6', 112, 772, 52, '#ffffff', { edge: NAVY, italic: true, width: 0.2 });
+	label(ctx, text[0], 26, 774, 150, color, { edge: NAVY, style: ITALIC, width: 0.13 });
+	label(ctx, text.slice(1), 104, 712, 58, color, { edge: NAVY, style: ITALIC, width: 0.2 });
+	label(ctx, '/ 6', 112, 772, 52, '#ffffff', { edge: NAVY, style: ITALIC, width: 0.2 });
 }
 
-/** The item slot: brushed-metal frame, the item, its name and the keys that fire it. */
 function drawItem(ctx, race, kart, art, cx) {
 	const rolling = kart.roulette > 0;
 	const id = rolling ? ITEM_IDS[Math.floor(race.time * 14) % ITEM_IDS.length] : kart.item;
 	if (id && !rolling) glow(ctx, cx, 68, 92, ITEMS[id].color, 0.75);
-	const metal = ctx.createLinearGradient(cx - 50, 16, cx + 50, 116);
-	['#fffdf5', '#b9b3ad', '#f7f1e4', '#8d8790', '#ddd6cc'].forEach((tone, i) => metal.addColorStop(i / 4, tone));
-	panel(ctx, cx - 50, 16, 100, 100, 21, metal, 'rgba(40,30,50,0.55)', 1.5);
-	panel(ctx, cx - 42, 24, 84, 84, 15, id ? '#fff6e0' : 'rgba(255,246,226,0.55)', id ? ITEMS[id].color : 'rgba(90,76,80,0.4)', 3);
-	if (!id) {
-		label(ctx, '?', cx, 86, 56, 'rgba(120,100,90,0.5)', { align: 'center' });
-		return;
-	}
-	ctx.drawImage(art[`item-${id.replace('_', '-')}`], cx - 39, 27, 78, 78);
-	if (rolling) return;
-	panel(ctx, cx - 104, 121, 208, 28, 14, 'rgba(24,36,62,0.86)', null);
-	label(ctx, ITEMS[id].name, cx, 142, 20, '#fff8e6', { align: 'center' });
-	panel(ctx, cx + 53, 38, 112, 47, 13, 'rgba(24,36,62,0.86)', null);
-	panel(ctx, cx + 58, 43, 36, 37, 8, '#fffdf6', NAVY, 2);
-	label(ctx, 'E', cx + 76, 71, 26, NAVY, { align: 'center' });
-	label(ctx, '/ CLICK', cx + 100, 69, 19, '#ffffff');
+	panel(ctx, cx - 50, 16, 100, 100, 21, blend(ctx, [cx - 50, 16, cx + 50, 116], ['#fffdf5', '#b9b3ad', '#f7f1e4', '#8d8790', '#ddd6cc']), 'rgba(40,30,50,0.55)', 1.5);
+	panel(ctx, cx - 42, 24, 84, 84, 15, '#fff6e0', id ? ITEMS[id].color : '#d99a2b', 3);
+	if (!id) return centred(ctx, '?', cx, 89, 66, '#d99a2b');
+	ctx.drawImage(art[`item-${id}`], cx - 39, 27, 78, 78);
+	if (rolling) return undefined;
+	panel(ctx, cx - 122, 121, 244, 30, 15, INK);
+	centred(ctx, ITEMS[id].name, cx, 143, 21, '#fff8e6');
+	panel(ctx, cx + 55, 42, 114, 47, 13, INK);
+	panel(ctx, cx + 60, 47, 36, 37, 8, '#fffdf6', NAVY, 2);
+	centred(ctx, 'E', cx + 78, 75, 26, NAVY);
+	return label(ctx, '/ CLICK', cx + 102, 73, 19, '#ffffff');
 }
 
 function drawDial(ctx, race, kart, right) {
-	const cx = right - 118;
-	const cy = 682;
-	const r = 92;
+	const [cx, cy, r] = [right - 118, 682, 92];
 	const boosting = kart.boostTime > 0;
-	if (boosting) glow(ctx, cx, cy, 165, kart.boostKind === 'slipstream' ? '#6fd3ff' : '#ff9a2e', 0.9);
-	circle(ctx, cx, cy, r + 6, boosting ? '#ff8a2a' : 'rgba(29,43,69,0.8)');
-	circle(ctx, cx, cy, r, CREAM);
-	const from = Math.PI * 0.75;
+	if (boosting) glow(ctx, cx, cy, 165, '#ff9a2e', 0.9);
+	disc(ctx, cx, cy, r + 7, boosting ? '#ff8a2a' : NAVY);
+	disc(ctx, cx, cy, r + 3, '#e2b04a');
+	disc(ctx, cx, cy, r, PAPER);
 	const sweep = Math.PI * 1.5;
-	const arc = (start, end, color, width, radius) => {
-		pen(ctx, color, width);
+	const arc = (i, part, color) => {
+		const start = sweep * (i / 3 + 0.508);
+		ctx.strokeStyle = color;
+		ctx.lineWidth = 17;
 		ctx.lineCap = 'butt';
 		ctx.beginPath();
-		ctx.arc(cx, cy, radius, from + sweep * start, from + sweep * end);
+		ctx.arc(cx, cy, r - 13, start, start + sweep * 0.317 * part);
 		ctx.stroke();
 	};
-	// Drift charge fills three lit thirds: amber, crimson, violet.
 	const marks = [0, ...DRIFT_TIERS.map((tier) => tier.at)];
 	DRIFT_TIERS.forEach((tier, i) => {
-		arc(i / 3 + 0.008, (i + 1) / 3 - 0.008, alpha(tier.color, 0.25), 17, r - 13);
-		const fill = clamp((kart.driftCharge - marks[i]) / (marks[i + 1] - marks[i]), 0, 1);
-		if (fill > 0) arc(i / 3 + 0.008, i / 3 + 0.008 + (1 / 3 - 0.016) * fill, tier.color, 17, r - 13);
+		arc(i, 1, alpha(tier.color, 0.25));
+		arc(i, clamp((kart.driftCharge - marks[i]) / (tier.at - marks[i]), 0, 1), tier.color);
 	});
-	label(ctx, String(Math.round(kart.v * 3.6)), cx, cy + 20, 62, boosting ? '#e2480f' : NAVY, { align: 'center', italic: true });
-	label(ctx, 'KM/H', cx, cy + 43, 19, '#7a6a5a', { align: 'center' });
+	centred(ctx, String(Math.round(Math.abs(kart.v) * 3.6)), cx, cy + 20, 62, boosting ? '#e2480f' : NAVY, { style: ITALIC });
+	centred(ctx, 'KM/H', cx, cy + 43, 19, '#7a6a5a');
 	const tier = DRIFT_TIERS[kart.driftTier - 1];
-	const draft = isDrafting(kart);
-	if (!boosting && !kart.driftDir && !draft) return;
-	const [text, color] = boosting ? ['BOOST!', '#ff6a1c'] : kart.driftDir ? [tier ? `DRIFT ${kart.driftTier}` : 'DRIFT', tier ? tier.color : NAVY] : ['DRAFT +12%', '#2f8fd0'];
+	if (!boosting && !kart.driftDir) return;
+	const [text, color] = boosting ? ['BOOST!', '#ff6a1c'] : tier ? [`WOUND ×${kart.driftTier}`, tier.color] : ['WINDING', NAVY];
 	panel(ctx, cx - 74, cy + 62, 148, 34, 17, color, '#fff8e6', 3);
-	label(ctx, text, cx, cy + 87, 24, '#ffffff', { align: 'center', edge: 'rgba(60,20,30,0.55)', width: 0.12 });
+	centred(ctx, text, cx, cy + 87, 24, '#ffffff', { edge: 'rgba(60,20,30,0.55)', width: 0.12 });
 }
 
-/** Frosted parchment: the loop, the shortcut in dashed amber, the line and six pips. */
 function drawMinimap(ctx, race, right) {
-	const size = 136;
-	const wide = 184;
+	const [size, wide, y0] = [136, 184, 34];
 	const x0 = right - 20 - (wide + size) / 2;
-	const y0 = 34;
-	frost(ctx, right - 20 - wide, 18, wide, size + 62, 16, 'rgba(255,250,242,0.88)', RIM, 2.5);
+	card(ctx, right - 20 - wide, 18, wide, size + 68, 12);
+	for (let k = 1; k < 9; k++) fill(ctx, '#4a96be33', right - 20 - wide + k * 20.4, 24, 1, size + 14);
+	for (let k = 1; k < 8; k++) fill(ctx, '#4a96be33', right - 14 - wide, 18 + k * 20.4, wide - 12, 1);
 	const { track } = race;
 	const at = (s) => {
-		const f = (wrap(track, s) / track.length) * track.map.length;
-		const [a, b] = [track.map[Math.floor(f) % track.map.length], track.map[(Math.floor(f) + 1) % track.map.length]];
-		return [x0 + lerp(a[0], b[0], f % 1) * size, y0 + lerp(a[1], b[1], f % 1) * size];
+		const [x, y] = track.map[Math.floor(wrap(track, s) / ROAD.segment) % track.map.length];
+		return [x0 + x * size, y0 + y * size];
 	};
-	const loop = range(Math.floor(track.length / 6), (k) => at(k * 6));
-	trace(ctx, loop, NAVY, 11, true);
-	trace(ctx, loop, '#fffaf0', 6, true);
+	const loop = track.map.map((_, i) => at(i * 2));
+	line(ctx, loop, NAVY, 11, true);
+	line(ctx, loop, '#fffaf0', 6, true);
 	const chord = [at(track.shortcut.start + 8), at(track.shortcut.end - 8)];
-	trace(ctx, chord, NAVY, 7);
+	line(ctx, chord, NAVY, 7);
 	ctx.setLineDash([5, 6]);
-	trace(ctx, chord, '#ffb000', 4.5);
+	line(ctx, chord, '#ffb000', 4.5);
 	ctx.setLineDash([]);
 	const [lx, ly] = at(0);
-	for (let k = 0; k < 8; k++) {
-		ctx.fillStyle = (k + (k >> 2)) % 2 ? NAVY : '#ffffff';
-		ctx.fillRect(lx - 9 + (k % 4) * 4.5, ly - 4 + (k >> 2) * 4, 4.5, 4);
-	}
+	for (let k = 0; k < 8; k++) fill(ctx, (k + (k >> 2)) % 2 ? NAVY : '#ffffff', lx - 9 + (k % 4) * 4.5, ly - 4 + (k >> 2) * 4, 4.5, 4);
 	for (const kart of [...race.karts].reverse()) {
 		const [x, y] = at(kart.dist);
 		const mine = kart.id === PLAYER;
-		if (mine) circle(ctx, x, y, 13, RED);
-		circle(ctx, x, y, mine ? 11 : 6.8, '#ffffff');
-		circle(ctx, x, y, mine ? 9 : 5.2, kart.racer.color);
-		if (mine) label(ctx, kart.racer.number, x, y + 4.5, 13, '#ffffff', { align: 'center' });
+		if (mine) disc(ctx, x, y, 13, RED);
+		disc(ctx, x, y, mine ? 11 : 6.8, '#ffffff');
+		disc(ctx, x, y, mine ? 9 : 5.2, kart.racer.color);
+		if (mine) centred(ctx, kart.racer.number, x, y + 4.5, 13, '#ffffff');
 	}
 	const cx = right - 20 - wide / 2;
-	label(ctx, track.name.toUpperCase(), cx, y0 + size + 22, 17, NAVY, { align: 'center' });
-	label(ctx, `CIRCUIT ${track.index + 1} OF 3`, cx, y0 + size + 38, 14, RED, { align: 'center' });
+	centred(ctx, track.name.toUpperCase(), cx, y0 + size + 22, 18, RED);
+	centred(ctx, `CIRCUIT ${track.index + 1} OF ${CIRCUITS.length}`, cx, y0 + size + 42, 16, NAVY);
 }
 
 function drawWarning(ctx, race, kart, cx) {
 	if (!kart.incoming || kart.finished) return;
 	const beat = 0.5 + 0.5 * Math.sin(race.time * 18);
 	panel(ctx, cx - 176, 160, 352, 52, 26, `rgba(214,38,38,${0.78 + beat * 0.22})`, '#ffd23f', 4);
-	pen(ctx, '#ffd23f', 4);
-	ctx.beginPath();
-	ctx.arc(cx - 143, 186, 12 + beat * 3, 0, TAU);
-	ctx.stroke();
-	circle(ctx, cx - 143, 186, 5, '#ffd23f');
-	label(ctx, `INCOMING! ${kart.incoming.kind.toUpperCase()}`, cx + 22, 197, 31, '#ffffff', { align: 'center' });
+	disc(ctx, cx - 143, 186, 12 + beat * 3, null, '#ffd23f', 4);
+	disc(ctx, cx - 143, 186, 5, '#ffd23f');
+	centred(ctx, 'INCOMING PAPER PLANE!', cx + 20, 196, 28, '#ffffff');
 }
 
 function drawCallout(ctx, race, cx) {
@@ -155,7 +154,7 @@ function drawCallout(ctx, race, cx) {
 	const age = call.span - call.left;
 	const pop = 1 + 0.45 * Math.max(0, 1 - age * 7);
 	ctx.globalAlpha = clamp(call.left * 5, 0, 1);
-	label(ctx, call.text, cx, 262, (call.text === 'GO!' ? 130 : 74) * pop, call.color, { align: 'center', edge: NAVY, italic: true, width: 0.17 });
+	centred(ctx, call.text, cx, call.text === 'GO!' ? 352 : 212, (call.text === 'GO!' ? 120 : 60) * pop, call.color, { edge: NAVY, style: ITALIC, width: 0.17 });
 	ctx.globalAlpha = 1;
 }
 
@@ -166,17 +165,34 @@ function drawLights(ctx, race, cx) {
 	for (let i = 0; i < 3; i++) {
 		const lit = count <= 3 - i;
 		if (lit) glow(ctx, cx - 88 + i * 88, 224, 60, '#ff5a2e', 0.8);
-		circle(ctx, cx - 88 + i * 88, 224, 32, lit ? '#ff5a2e' : '#40506e');
+		disc(ctx, cx - 88 + i * 88, 224, 32, lit ? '#ff5a2e' : '#40506e');
 	}
-	if (count <= 3) label(ctx, String(count), cx, 400, 130, '#fff8e6', { align: 'center', edge: RED, italic: true });
+	if (count <= 3) centred(ctx, String(count), cx, 400, 130, '#fff8e6', { edge: RED, style: ITALIC });
 }
 
-export function drawHud(ctx, view, race, art) {
-	const unit = view.height / 800;
-	const right = view.width / unit;
+/** Streaks rushing in from the edge of the view for as long as the player is boosting. */
+function drawSpeed(ctx, race, kart, wide) {
+	if (kart.boostTime <= 0) return;
+	const strength = Math.min(1, kart.boostTime * 4);
+	const beat = Math.floor(race.time * 24) * 97;
+	for (let k = 0; k < 72; k++) {
+		const a = ((k + hash(beat + k) * 0.8) / 72) * TAU;
+		const [x, y] = [Math.cos(a), Math.sin(a)];
+		const from = 0.62 + hash(beat + k + 300) * 0.3;
+		const at = (r, turn) => [wide / 2 + (x - y * turn) * r * wide * 0.66, 420 + (y + x * turn) * r * 540];
+		poly(ctx, [at(from, 0), at(1.12, 0.012 + hash(k) * 0.01), at(1.12, -0.01)], `rgba(255,252,238,${(0.55 + hash(k + 60) * 0.4) * strength})`);
+	}
+}
+
+export function drawHud(ctx, race, art) {
+	const { width, height } = ctx.canvas;
+	const unit = height / 800;
+	const right = width / unit;
 	const kart = race.karts[PLAYER];
+	ctx.clearRect(0, 0, width, height);
 	ctx.save();
 	ctx.scale(unit, unit);
+	if (race.phase !== 'finished') drawSpeed(ctx, race, kart, right);
 	drawLap(ctx, race, kart);
 	if (race.phase !== 'finished') {
 		drawOrder(ctx, race);

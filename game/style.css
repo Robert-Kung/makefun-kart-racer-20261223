@@ -1,35 +1,36 @@
-/* Cream enamel, terracotta trim and navy ink: the paddock signs of a sunny seaside race. */
-:root { --cream: #fff8e6; --navy: #1d2b45; --red: #c4452b; --gold: #ffc42e; }
+/* Ivory card, vermilion enamel and navy drafting ink: the labels on an old tin toy's box. */
+:root { --cream: #fff8e6; --navy: #1d2b45; --red: #c92a2a; --gold: #ffc42e; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #2f9fd0; color: var(--navy); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #f6ead6; color: var(--navy); }
 body, button { font-family: "Avenir Next Condensed", "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif; }
-#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#game, #hud { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { pointer-events: none; }
 #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .page { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.6vh; }
 .page[hidden] { display: none; }
-#title { background: linear-gradient(rgb(20 50 90 / 0.1), rgb(20 40 80 / 0.5)); }
+#title { background: linear-gradient(rgb(60 34 14 / 0.05), rgb(60 34 14 / 0.45)); }
 #title header { display: flex; align-items: center; gap: 24px; }
 h1 { margin: 0; font-size: clamp(56px, 14vh, 124px); font-style: italic; font-weight: 900; line-height: 0.95; color: var(--cream); -webkit-text-stroke: 10px var(--red); paint-order: stroke fill; }
 #title p { margin: 8px 0 0; font-size: 28px; font-weight: 700; color: #fff; text-shadow: 0 2px 6px rgb(10 30 60 / 0.8); }
 
 button { border: 3px solid var(--navy); border-radius: 12px; padding: 12px 24px; background: var(--cream); color: var(--navy); font-size: 21px; font-weight: 800; cursor: pointer; }
 button:hover { background: #ffedbe; }
-button:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+button:focus-visible { outline: 4px solid #fff; box-shadow: 0 0 0 8px var(--navy); }
 .go { background: var(--red); border-color: var(--cream); color: #fff; }
 .go:hover { background: #a93620; }
 #start-race { font-size: 34px; padding: 14px 60px; }
 
-#circuits { display: flex; gap: 20px; }
-.circuit { width: 270px; padding: 14px; display: grid; justify-items: center; gap: 4px; }
-.circuit img { width: 128px; height: 128px; }
-.circuit b { font-size: 24px; }
-.circuit span { font-size: 18px; font-weight: 500; }
-.circuit[aria-pressed="true"] { background: #ffe9ae; border-color: var(--red); box-shadow: 0 0 0 4px var(--gold); }
+
+.circuits { display: flex; gap: 16px; }
+.circuits button { width: 300px; padding: 10px 16px 12px; font-size: 27px; line-height: 1.2; }
+.circuits button[aria-pressed="true"] { background: var(--gold); border-color: var(--red); }
+.circuits small, .circuits span { display: block; font-size: 15px; font-weight: 700; }
+
 .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 0; padding: 12px 24px; list-style: none; border-radius: 12px; background: rgb(255 248 230 / 0.93); font-size: 18px; }
 kbd { padding: 1px 8px; border-radius: 6px; background: var(--navy); color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; }
 
-.card { width: min(470px, 94vw); padding: 22px 26px; border: 5px solid var(--red); border-radius: 22px; background: rgb(255 248 230 / 0.96); box-shadow: 0 14px 40px rgb(20 20 50 / 0.35); }
+.card { max-height: 100vh; overflow: auto; width: min(430px, 94vw); padding: 18px 22px; border: 5px solid var(--red); border-radius: 22px; background: rgb(255 248 230 / 0.96); box-shadow: 0 14px 40px rgb(20 20 50 / 0.35); }
 #pause .card { display: grid; gap: 14px; text-align: center; }
 h2 { margin: 0; font-size: 56px; font-style: italic; font-weight: 900; line-height: 1; color: var(--red); }
 

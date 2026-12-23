@@ -1,19 +1,20 @@
-// Boot and the one loop: input each frame, the race in fixed 1/60 s steps, then one drawn frame.
-// ?seed=N fixes the race; ?shot=cover|grid|items|finish stages a screenshot scene instead.
-import { STEP } from './config.js';
-import { CIRCUITS } from './tracks.js';
+// Boot and the one loop: input, fixed 1/60 s race steps, one drawn frame. ?seed=N fixes the race; ?shot=cover|grid|items|finish stages a screenshot.
+import { ITEM_IDS, STEP } from './config.js';
 import { createRace, stepRace } from './state.js';
 import { createInput } from './input.js';
-import { createCamera, followCamera } from './projection.js';
-import { createRenderer } from './renderer.js';
+import { createScene } from './scene3d.js';
+import { drawHud } from './hud.js';
+import { loadDrawings } from './textures3d.js';
 import { createScreens } from './screens.js';
+import { CIRCUITS } from './tracks3d.js';
 import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
-import { loadArt } from './paint.js';
 
-/** The longest frame the loop catches up on; a longer stall is dropped, not replayed. */
+const ART = ['studio', 'loft', 'road-blueprint', 'road-dial', 'maple', 'walnut', 'sheet-desk', 'watch-dial', 'set-square', 'crate', 'chevrons', 'fur', 'pages', 'steam', ...ITEM_IDS.map((id) => `item-${id}`)];
 const MAX_FRAME = 0.2;
 const RESULTS_DELAY = 2.4;
+/** Below this rate the picture is softened, a notch every couple of seconds. */
+const SLOW_FPS = 40;
 
 const params = new URLSearchParams(window.location.search);
 const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
@@ -21,50 +22,50 @@ const nextSeed = () => (Number.isInteger(seedParam) ? seedParam : Math.floor(Mat
 
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
-const camera = createCamera();
+const overlay = document.getElementById('hud');
+const hud = overlay.getContext('2d');
 const audio = createAudio();
 const input = createInput(canvas);
 
-let renderer = null;
 let circuit = 0;
-let cup = [0, 0, 0, 0, 0, 0];
-let race = createRace({ circuit, seed: 7, autopilot: true });
 let screen = 'title';
+let race = createRace({ seed: 7, autopilot: true });
+const [art, view] = await loadDrawings(ART).then((drawings) => [drawings, createScene(canvas)]).catch((error) => {
+	document.body.append('WINDUP GP could not start. It needs a browser with WebGL 2.');
+	throw error;
+});
 
-const screens = createScreens({ choose, start, resume: togglePause, restart: start, quit: toTitle, next: nextCircuit });
+const screens = createScreens({ start, resume: togglePause, restart: start, quit: toTitle, pick, next: () => {
+	circuit = (circuit + 1) % CIRCUITS.length;
+	start();
+} });
 
 function show(name) {
 	screen = name;
 	screens.show(name);
 }
 
-/** Behind the title the six drivers race on by themselves. */
 function toTitle() {
 	race = createRace({ circuit, seed: 7, autopilot: true });
-	camera.snap = true;
-	cup = [0, 0, 0, 0, 0, 0];
+	view.reset();
+	screens.mark(circuit);
 	show('title');
 }
 
-function choose(index) {
+/** Chooses a circuit on the title page, where karts are already lapping it. */
+function pick(index) {
 	circuit = index;
-	screens.markCircuit(index);
-	if (screen === 'title') toTitle();
+	toTitle();
+	status.textContent = `${CIRCUITS[index].name} chosen.`;
 }
 
 function start() {
 	audio.start();
 	race = createRace({ circuit, seed: nextSeed() });
-	camera.snap = true;
+	view.reset();
 	document.activeElement?.blur();
 	show('race');
-	status.textContent = `${CIRCUITS[circuit].name}. Three laps, six karts. You start last.`;
-}
-
-function nextCircuit() {
-	if (circuit === CIRCUITS.length - 1) cup = [0, 0, 0, 0, 0, 0];
-	choose((circuit + 1) % CIRCUITS.length);
-	start();
+	status.textContent = `${race.track.name}. Three laps, six karts. You start last.`;
 }
 
 function togglePause() {
@@ -73,34 +74,48 @@ function togglePause() {
 }
 
 function showResults() {
-	screens.fillResults(race, cup);
+	screens.fillResults(race);
 	show('results');
 	status.textContent = document.getElementById('result-place').textContent;
 }
 
-/** Runs the queued presses; returns whether the item button was among them. */
 function handleActions() {
 	let item = false;
 	for (const action of input.takeActions()) {
-		if (action === 'mute') status.textContent = audio.toggleMute() ? 'Sound off.' : 'Sound on.';
+		if (action.startsWith('circuit') && screen === 'title') pick(Number(action.at(-1)));
+		else if (action === 'mute') status.textContent = audio.toggleMute() ? 'Sound off.' : 'Sound on.';
 		else if (action === 'pause') togglePause();
 		else if (action === 'item') item = screen === 'race';
-		else if (action === 'restart' && screen !== 'title') start();
-		else if (action === 'confirm' && screen === 'title') start();
-		else if (action === 'confirm' && screen === 'results') nextCircuit();
 		else if (action === 'confirm' && screen === 'paused') togglePause();
-		else if (action.startsWith('circuit') && screen === 'title') choose(Number(action.at(-1)));
+		else if (action === 'confirm' && screen === 'results') document.getElementById('next-circuit').click();
+		else if (action === (screen === 'title' ? 'confirm' : 'restart')) start();
 	}
 	return item;
 }
 
+function sizeHud() {
+	const ratio = Math.min(window.devicePixelRatio || 1, 2);
+	overlay.width = Math.round(window.innerWidth * ratio);
+	overlay.height = Math.round(window.innerHeight * ratio);
+}
+
+function drawFrame() {
+	view.draw(race);
+	if (screen === 'title') hud.clearRect(0, 0, overlay.width, overlay.height);
+	else drawHud(hud, race, art);
+}
+
 function runGame() {
+	let frames = 0;
+	let since = performance.now();
 	let last = performance.now();
 	let accumulator = 0;
 	let item = false;
 
 	function frame(now) {
 		requestAnimationFrame(frame);
+		// A hidden tab or a bench being built is no sign of a slow card.
+		if (now - last > 500) [frames, since] = [0, now];
 		const elapsed = Math.min((now - last) / 1000, MAX_FRAME);
 		last = now;
 		item = handleActions() || item;
@@ -108,12 +123,19 @@ function runGame() {
 		while (accumulator >= STEP) {
 			accumulator -= STEP;
 			stepRace(race, { ...input.controls(), item }, STEP);
+			view.step(race, STEP);
 			item = false;
 			if (screen === 'race') audio.play(race.events);
 		}
 		audio.follow(race, screen === 'race');
-		if (screen !== 'paused') followCamera(camera, race, elapsed);
-		renderer.draw(race, camera, { hud: screen !== 'title' });
+		if (screen !== 'paused') view.follow(race, elapsed);
+		drawFrame();
+		frames += 1;
+		if (now - since > 2000) {
+			if ((frames * 1000) / (now - since) < SLOW_FPS) view.easeOff();
+			frames = 0;
+			since = now;
+		}
 		if (screen === 'race' && race.phase === 'finished' && race.time > race.karts[0].finishTime + RESULTS_DELAY) showResults();
 		if (screen === 'title' && race.phase === 'finished') toTitle();
 	}
@@ -121,25 +143,25 @@ function runGame() {
 }
 
 function runShot(name) {
-	const scene = stageShot(name, Number.isInteger(seedParam) ? seedParam : 1);
-	race = scene.race;
+	screen = 'race';
+	race = stageShot(name, Number.isInteger(seedParam) ? seedParam : 1, view.step);
 	screens.show(null);
-	if (scene.screen === 'results') showResults();
-	followCamera(camera, race, STEP);
-	renderer.draw(race, camera);
+	if (race.phase === 'finished') screens.fillResults(race), screens.show('results');
+	view.follow(race, STEP);
+	drawFrame();
 	requestAnimationFrame(() => {
+		drawFrame();
 		window.__shotReady = true;
 	});
 }
 
+window.addEventListener('resize', sizeHud);
 window.addEventListener('blur', () => screen === 'race' && togglePause());
-/** Read-only view of the running game, for the browser tests. */
-window.__terracotta = { get race() { return race; }, get screen() { return screen; } };
+window.__windup = { get race() { return race; }, get screen() { return screen; }, view };
 
-renderer = createRenderer(canvas, await loadArt());
-screens.markCircuit(circuit);
+sizeHud();
 if (params.has('shot')) runShot(params.get('shot'));
 else {
-	show('title');
+	toTitle();
 	runGame();
 }

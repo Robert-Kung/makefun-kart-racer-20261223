@@ -1,18 +1,17 @@
-// The screenshot scenes behind ?shot=cover|grid|items|finish&seed=N. A scene sets karts on the
-// circuit and then plays real stepRace ticks with an autopilot, so every frame is the game's own.
-import { LAPS, PLAYER, STEP } from './config.js';
+// Screenshot scenes: karts are placed, then real race steps are played, so every frame is the game's own.
+import { PLAYER, STEP } from './config.js';
 import { createRace, stepRace } from './state.js';
 import { driveKart } from './ai.js';
 
-const FULL_RACE_LIMIT = 60 * 200;
-
-function run(race, seconds, control = () => null) {
-	for (let i = 0; i < seconds / STEP; i++) stepRace(race, control(race), STEP);
+function run(race, seconds, control, watch) {
+	for (let i = 0; i < seconds / STEP; i++) {
+		stepRace(race, control(race), STEP);
+		watch(race, STEP);
+	}
 }
 
-/** Puts a kart on lap `lap`, `s` metres past the line, already at racing speed. */
 function putKart(race, id, lap, s, x, v) {
-	const splits = Array.from({ length: lap - 1 }, (_, i) => 35.4 + id * 0.21 - i * 0.6);
+	const splits = Array.from({ length: lap - 1 }, (_, i) => 28.9 + id * 0.21 - i * 0.6);
 	Object.assign(race.karts[id], { dist: (lap - 1) * race.track.length + s, x, v, lap, splits, lapStart: race.time - s / 40 });
 }
 
@@ -21,71 +20,65 @@ function underWay(circuit, seed, lap, s, pack) {
 	const race = createRace({ circuit, seed });
 	race.phase = 'racing';
 	race.countdown = 0;
-	race.time = (lap - 1) * 35.2 + s / 40;
+	race.time = (lap - 1) * 28.8 + s / 40;
 	for (const [id, ahead, x, v] of pack) putKart(race, id, lap, s + ahead, x, v);
 	for (const driver of race.drivers) Object.assign(driver, { lap: lap - 1, takeCut: false, wait: 9, bias: 0 });
 	return race;
 }
 
-/** Lap 2 into the vineyard hairpin: a charged drift, the pack ahead, the fork in view. */
-function stageCover(seed) {
-	const race = underWay(0, seed, 2, 503, [[PLAYER, 0, 0.4, 39], [1, 12.5, 1.6, 37], [2, 15, -3.6, 37.4], [3, 21, -1, 37], [4, 4.4, -4.4, 37.4], [5, -26, 0, 36]]);
+/** Desk: winding the key through the hairpin, crates on the road ahead, the ramp climbing off to the right. */
+function stageCover(seed, watch) {
+	const race = underWay(0, seed, 2, 480, [[PLAYER, 0, 1.2, 39], [1, 14, 3.4, 37], [2, 19, -2.6, 37.4], [3, 26, 2.6, 37], [4, 8, -4.6, 37.6], [5, -26, 0, 36]]);
 	const kart = race.karts[PLAYER];
 	const driver = race.drivers[PLAYER];
-	Object.assign(kart, { item: 'sunflare', driftDir: 1, driftCharge: 1.3 });
-	driver.bias = 1;
-	race.drivers[1].bias = 2.4;
-	race.drivers[2].bias = -4;
-	race.drivers[4].bias = -3;
-	run(race, 1.2, () => ({ ...driveKart(race, kart, driver, STEP), drift: true, item: false }));
-	return { race, screen: 'race' };
+	[0, 1.4, -4, 2, -3].forEach((bias, id) => (race.drivers[id].bias = bias));
+	Object.assign(kart, { item: 'slingshot', driftDir: 1, driftCharge: 0.62, keyAngle: -3.95 });
+	run(race, 1.1, () => ({ ...driveKart(race, kart, driver, STEP), drift: true, item: false }), watch);
+	for (const box of race.boxes) box.hidden = 0;
+	race.callout = null;
+	return race;
 }
 
-/** Lights out: six karts on their painted boxes, the instant after GO. */
-function stageGrid(seed) {
-	const race = createRace({ circuit: 0, seed });
+/** Desk: a fifth of a second after the lights, the player's perfect launch. */
+function stageGrid(seed, watch) {
+	const race = createRace({ seed });
+	for (const kart of race.karts) kart.keyAngle = 0;
 	const launch = (now) => ({ throttle: now.countdown < 0.5, brake: false, steer: 0, drift: false, item: false });
 	while (race.phase === 'countdown') stepRace(race, launch(race), STEP);
-	run(race, 0.2, launch);
-	return { race, screen: 'race' };
+	run(race, 0.2, launch, watch);
+	race.karts[PLAYER].keyAngle = -0.25;
+	return race;
 }
 
-/** Marina sunset: boosting for the pier as the player's Sunflare spins the rival ahead, once. */
-function stageItems(seed) {
-	const { split } = createRace({ circuit: 2, seed }).track.shortcut;
-	const race = underWay(2, seed, 3, split - 66, [[PLAYER, 0, 4, 39], [1, 17, 1.6, 38], [2, 36, 1, 37], [3, 23, -3.8, 37], [4, -30, 0, 36], [5, -40, 2, 36]]);
+/** Loft: the slingshot hauls the player at one rival as a paper plane spins another before the gear gate. */
+function stageItems(seed, watch) {
+	const race = underWay(1, seed, 2, 606, [[PLAYER, 0, -0.9, 40], [1, 16, 3.4, 40], [2, 26, -2.9, 38], [3, 50, 0.5, 38], [4, 38, 3.4, 38], [5, -30, 0, 36]]);
 	const kart = race.karts[PLAYER];
-	race.drivers[PLAYER].takeCut = true;
-	kart.place = 4;
-	race.karts[1].place = 3;
-	kart.item = 'sunflare';
-	race.karts[3].item = 'olive_oil';
-	race.drivers[3].wait = 1.24;
-	race.drivers[3].bias = -3;
-	race.drivers[1].bias = 2;
-	const drive = (item) => ({ ...driveKart(race, kart, race.drivers[PLAYER], STEP), item });
-	stepRace(race, drive(true), STEP);
-	kart.item = 'espresso';
-	while (race.karts[1].spinTimer === 0 && race.shots.length > 0) stepRace(race, drive(race.shots[0].age > 0.7), STEP);
-	kart.item = 'boomerang';
-	run(race, 0.3, () => drive(false));
-	return { race, screen: 'race' };
+	// The gap is in line, and the cat is out.
+	race.time = 47.35;
+	kart.item = 'slingshot';
+	race.shots.push({ kind: 'paperplane', owner: 5, target: 2, dist: race.karts[2].dist - 7, x: -2.9, lane: 'road', age: 1 });
+	run(race, 0.55, () => ({ ...driveKart(race, kart, race.drivers[PLAYER], STEP), drift: false, item: race.tick > 1 }), watch);
+	race.shots.push({ kind: 'inkblot', owner: 1, dist: kart.dist + 7, x: -3.6, lane: 'road', age: 0 });
+	return race;
 }
 
-/** Whole three-lap races, seed after seed, until the player wins one with a shortcut on the way. */
-function stageFinish(seed) {
-	for (let attempt = 0; attempt < 40; attempt += 1) {
-		const race = createRace({ circuit: 1, seed: seed + attempt, laps: LAPS, autopilot: true });
-		while (race.phase !== 'finished' && race.tick < FULL_RACE_LIMIT) stepRace(race, null, STEP);
-		if (race.karts[PLAYER].place !== 1 || race.karts[PLAYER].cuts === 0) continue;
-		run(race, 4.6);
-		return { race, screen: 'results' };
+/** Loft: a whole race driven by the game's own drivers, on the first seed won cleanly, held at the flag. */
+function stageFinish(seed, watch) {
+	const race = createRace({ circuit: 1, seed, autopilot: true });
+	const line = race.laps * race.track.length;
+	while (race.phase !== 'finished') {
+		stepRace(race, null, STEP);
+		if (race.karts[PLAYER].dist > line - 60) watch(race, STEP);
 	}
-	throw new Error('no winning run found');
+	if (race.karts[PLAYER].place > 1 || race.karts[PLAYER].spinTimer > 0) return stageFinish(seed + 1, watch);
+	run(race, 0.1, () => null, watch);
+	race.karts[PLAYER].keyAngle = 0.35;
+	return race;
 }
 
 const SCENES = { cover: stageCover, grid: stageGrid, items: stageItems, finish: stageFinish };
 
-export function stageShot(name, seed) {
-	return (SCENES[name] ?? stageCover)(seed);
+export function stageShot(name, seed, watch) {
+	return (SCENES[name] ?? stageCover)(seed, watch);
 }
