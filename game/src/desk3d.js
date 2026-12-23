@@ -2,15 +2,14 @@
 import * as THREE from 'three';
 import { roundedBox } from './geo.js';
 import { metal, printed } from './materials.js';
-import { ALUMINIUM, BLUE, PENCILS, arrows, barrier, eraser, facing, gear, lane, move, pencil, signpost, spot } from './props3d.js';
-import { RAMP, place, shortcutCentre, shortcutHeight } from './tracks3d.js';
+import { ALUMINIUM, BLUE, PENCILS, arrows, barrier, cutLane, eraser, facing, gear, lane, move, pencil, signpost, spot } from './props3d.js';
+import { RAMP, place, shortcutHeight } from './tracks3d.js';
 import * as art from './textures3d.js';
 
 /** A brushed set-square laid as a ramp, a gap to fly, a blueprint landing. */
 function layShortcut(batch, track) {
-	const { start, end, half } = track.shortcut;
-	const at = (t) => start + (end - start) * t;
-	const centre = (s) => shortcutCentre(track, s) ?? 4.4;
+	const { end, half } = track.shortcut;
+	const { at, centre } = cutLane(track);
 	lane(batch, track, new THREE.MeshStandardMaterial({ map: art.drawn('set-square'), metalness: 0.55, roughness: 0.34, side: THREE.DoubleSide }), at(0.02), at(RAMP.lip), [ALUMINIUM, '#aeb8c2'], true);
 	lane(batch, track, printed(art.sign('', '#3f86b8', '', '#dff1fb', [256, 256, 0])), at(RAMP.land - 0.03), end, ['#5f9fc9', '#356f9c']);
 
@@ -34,7 +33,7 @@ function furnish(batch, track, { books, lamp, cup, spool, wall }) {
 	spool(at(-9, 21), PENCILS[1]);
 	lamp(at(66, 46, 0.12), 26, 38);
 	gear(batch, at(1, -23), 5);
-	books(at(292, -34, 0.3), [[1, 38, 6, 25, 0], [3, 34, 5, 23, 0.1], [0, 36, 5.5, 24, -0.1]]);
+	books(at(292, -34, 0.3), [[1, 38, 6, 25, 0], [3, 34, 5, 23, 0.1], [0, 36, 5.5, 24, -0.1]], 4);
 	lamp(facing(track, [558, -39], [606, -11], Math.PI / 2), 63, 34);
 	books(facing(track, [640, -40], [526, 2]), [[3, 44, 7, 25, 0], [0, 40, 7, 24, 0.1], [1, 42, 6, 24, -0.08], [4, 34, 6, 21, 0.12]]);
 	books(at(566, 45, -0.5), [[0, 38, 7, 25, 0], [1, 35, 6, 24, 0.1], [2, 37, 6, 24, -0.12], [3, 29, 5, 21, 0.16]]);
@@ -54,7 +53,7 @@ export const desk = {
 	groove: '8,16,30',
 	kerb: ['#fff6e4', '#d9242b'],
 	wood: 'maple',
-	sheet: () => art.drawn('sheet-desk'),
+	sheet: 'sheet-desk',
 	ink: '#bfe6fa',
 	smoke: ['#eef4fa', '#c9d6e2'],
 	mugs: [[88, -34, 2.6], [567, -29, 0.7], [1130, 30, 0.6]],

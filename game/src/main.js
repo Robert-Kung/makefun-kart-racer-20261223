@@ -1,5 +1,5 @@
-// Boot and the one loop: input, fixed 1/60 s race steps, one drawn frame. ?seed=N fixes the race; ?shot=cover|grid|items|finish stages a screenshot.
-import { ITEM_IDS, STEP } from './config.js';
+// Boot and the one loop: input, fixed 1/60 s race steps, one drawn frame. ?seed=N fixes the race; ?shot=NAME stages a scene of shots.js.
+import { ITEM_IDS, PLAYER, STEP, ordinal } from './config.js';
 import { createRace, stepRace } from './state.js';
 import { createInput } from './input.js';
 import { createScene } from './scene3d.js';
@@ -10,7 +10,7 @@ import { CIRCUITS } from './tracks3d.js';
 import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
-const ART = ['studio', 'loft', 'road-blueprint', 'road-dial', 'maple', 'walnut', 'sheet-desk', 'watch-dial', 'set-square', 'crate', 'chevrons', 'fur', 'pages', 'steam', ...ITEM_IDS.map((id) => `item-${id}`)];
+const ART = [...'studio loft tailor road-blueprint road-dial road-mat maple walnut oak sheet-desk sheet-felt sheet-mat watch-dial set-square tape stitch groove dot puff needle spin checks ruler ruler-gp spine-0 spine-1 spine-2 spine-3 spine-4 crate chevrons fur pages steam'.split(' '), ...ITEM_IDS.map((id) => `item-${id}`)];
 const MAX_FRAME = 0.2;
 const RESULTS_DELAY = 2.4;
 /** Below this rate the picture is softened, a notch every couple of seconds. */
@@ -29,7 +29,10 @@ const input = createInput(canvas);
 
 let circuit = 0;
 let screen = 'title';
+let said = '';
 let race = createRace({ seed: 7, autopilot: true });
+/** Points by circuit for the Grand Prix under way. */
+let cup = [];
 const [art, view] = await loadDrawings(ART).then((drawings) => [drawings, createScene(canvas)]).catch((error) => {
 	document.body.append('WINDUP GP could not start. It needs a browser with WebGL 2.');
 	throw error;
@@ -37,6 +40,7 @@ const [art, view] = await loadDrawings(ART).then((drawings) => [drawings, create
 
 const screens = createScreens({ start, resume: togglePause, restart: start, quit: toTitle, pick, next: () => {
 	circuit = (circuit + 1) % CIRCUITS.length;
+	if (Object.keys(cup).length === CIRCUITS.length) cup = [];
 	start();
 } });
 
@@ -46,6 +50,7 @@ function show(name) {
 }
 
 function toTitle() {
+	cup = [];
 	race = createRace({ circuit, seed: 7, autopilot: true });
 	view.reset();
 	screens.mark(circuit);
@@ -61,7 +66,7 @@ function pick(index) {
 
 function start() {
 	audio.start();
-	race = createRace({ circuit, seed: nextSeed() });
+	race = createRace({ circuit, seed: nextSeed(), cup });
 	view.reset();
 	document.activeElement?.blur();
 	show('race');
@@ -71,6 +76,15 @@ function start() {
 function togglePause() {
 	if (screen === 'race' && race.phase !== 'finished') show('paused');
 	else if (screen === 'paused') show('race');
+	else return;
+	status.textContent = screen === 'paused' ? 'Paused.' : 'Racing.';
+}
+
+/** Tells screen readers the lap and place, when they have changed. */
+function announce() {
+	const { lap, place } = race.karts[PLAYER];
+	const news = `Lap ${lap} of ${race.laps}, ${ordinal(place).toLowerCase()} place.`;
+	if (screen === 'race' && race.phase === 'racing' && news !== said) status.textContent = said = news;
 }
 
 function showResults() {
@@ -83,7 +97,7 @@ function handleActions() {
 	let item = false;
 	for (const action of input.takeActions()) {
 		if (action.startsWith('circuit') && screen === 'title') pick(Number(action.at(-1)));
-		else if (action === 'mute') status.textContent = audio.toggleMute() ? 'Sound off.' : 'Sound on.';
+		else if (action === 'mute') status.textContent = screens.sound(audio.toggleMute());
 		else if (action === 'pause') togglePause();
 		else if (action === 'item') item = screen === 'race';
 		else if (action === 'confirm' && screen === 'paused') togglePause();
@@ -135,6 +149,7 @@ function runGame() {
 			if ((frames * 1000) / (now - since) < SLOW_FPS) view.easeOff();
 			frames = 0;
 			since = now;
+			announce();
 		}
 		if (screen === 'race' && race.phase === 'finished' && race.time > race.karts[0].finishTime + RESULTS_DELAY) showResults();
 		if (screen === 'title' && race.phase === 'finished') toTitle();

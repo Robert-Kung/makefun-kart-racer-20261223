@@ -6,7 +6,7 @@ export const createKart = (id, racer, dist, x) => ({
 	id, racer, dist, x, v: 0, psi: 0, steer: 0, lane: 'road', offroad: false, hop: 0,
 	driftDir: 0, driftCharge: 0, driftTier: 0, boostTime: 0, boostSpan: 1, boostPower: 1, boostTier: 1,
 	spinTimer: 0, spinAngle: 0, keyFrom: 0, invulnerable: 0, shield: 0, thimble: 0,
-	paceScale: 1, skids: [], keyAngle: ((id * 0.61) % 1) * 0.9 - 0.45, keySpin: 0,
+	skids: [], keyAngle: ((id * 0.61) % 1) * 0.9 - 0.45, keySpin: 0,
 });
 
 export const isSpinning = (kart) => kart.spinTimer > 0;
@@ -93,12 +93,12 @@ function stepHeading(kart, control, curve, dt) {
 	return Math.sin(kart.psi) * kart.v - Math.sign(bend) * slide;
 }
 
-/** Holds the kart within `limit` of `centre`, easing it back at `ease` metres a step. */
+/** Holds the kart within `limit` of `centre`, easing it back at `ease` metres a step and turning its nose gently away. */
 function scrape(kart, limit, centre = 0, ease = Infinity) {
 	const u = kart.x - centre;
 	if (Math.abs(u) <= limit) return;
 	kart.x -= Math.sign(u) * Math.min(Math.abs(u) - limit, ease);
-	if (kart.psi * u > 0) kart.psi *= 0.4;
+	if (kart.psi * u > 0) kart.psi *= -0.3;
 	kart.v *= 0.992;
 }
 
@@ -120,15 +120,13 @@ function stepPosition(kart, sideways, track, curve, dt, emit) {
 		emit('shortcut', kart);
 	}
 	if (kart.lane === 'cut') {
-		scrape(kart, cut.half - 0.8, centre, 14 * dt);
+		scrape(kart, cut.half - 1.3, centre, 14 * dt);
 		kart.offroad = false;
 		return;
 	}
-	if (now >= cut.split && now < cut.merge && kart.x * cut.side > ROAD.half + 0.9) {
-		kart.x = cut.side * (ROAD.half + 0.9);
-		kart.psi *= 0.6;
-	}
-	scrape(kart, ROAD.wall);
+	// Beside the shortcut the road ends at its raised rim, so tyres stay clear of that too.
+	const beside = now >= cut.split && now < cut.merge && kart.x > 0;
+	scrape(kart, beside ? clamp(centre - cut.half - 1.2, 4.4, ROAD.half + 0.2) : ROAD.wall, 0, 14 * dt);
 	const mouth = centre !== null && Math.abs(kart.x - centre) < cut.half;
 	kart.offroad = Math.abs(kart.x) > ROAD.half + ROAD.kerb && !mouth;
 }

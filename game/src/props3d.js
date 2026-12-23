@@ -1,4 +1,4 @@
-// The giant's things that both benches share: pencils, books, lamps, gears, mugs and spools.
+// The giant's things that the benches share: pencils, books, lamps, gears, mugs and spools.
 import * as THREE from 'three';
 import { TAU } from './config.js';
 import { ball, cylinder, flat, lathe, plate, ribbon, rod, roundedBox, torus, tube } from './geo.js';
@@ -28,13 +28,19 @@ export function facing(track, from, to, turn = 0) {
 	return move(a.x, 0, a.z, Math.atan2(b.x - a.x, b.z - a.z) + turn);
 }
 
-/** A lane of the shortcut from s = `from` to `to`, with a rim each side; `ramp` lifts it on open-sided rails. */
-export function lane(batch, track, material, from, to, [rim, flank], ramp) {
-	const { start, end, half } = track.shortcut;
-	const centre = (s) => shortcutCentre(track, s) ?? 4.4;
-	const lip = start + (end - start) * RAMP.lip - 0.01;
+/** Along the shortcut: `at` turns a fraction of its span into metres, `centre` is its middle. */
+export function cutLane(track) {
+	const { start, end } = track.shortcut;
+	return { at: (t) => start + (end - start) * t, centre: (s) => shortcutCentre(track, s) ?? 4.4 };
+}
+
+/** A lane of the shortcut from s = `from` to `to`, with a rim each side; `raised` lifts it on open-sided rails. */
+export function lane(batch, track, material, from, to, [rim, flank], raised) {
+	const { bridge, half } = track.shortcut;
+	const { at, centre } = cutLane(track);
+	const lip = at(bridge ? 1 : RAMP.lip) - 0.01;
 	const span = { from, to, step: 1.5, tile: 13 };
-	const y = (s) => (ramp ? shortcutHeight(track, Math.min(s, lip)) : 0) + 0.03;
+	const y = (s) => (raised ? shortcutHeight(track, Math.min(s, lip)) : 0) + 0.03;
 	Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 	const open = metal.clone();
 	open.side = THREE.DoubleSide;
@@ -46,7 +52,7 @@ export function lane(batch, track, material, from, to, [rim, flank], ramp) {
 		const top = (s) => y(s) + (edge(0)(s) > 6.5 ? 0.2 : 0);
 		batch.add(metal, ribbon(track, [[edge(-0.12), y, 0], [edge(-0.12), top, 0], [edge(0.12), top, 0], [edge(0.12), y, 0]], span), rim);
 		// The ramp's flank is an open drafting triangle: a sloping rail over a base rail.
-		const rails = ramp ? [[(s) => Math.max(0, y(s) - 0.75), y], [null, (s) => Math.min(y(s), 0.7)]] : [[null, y]];
+		const rails = raised ? [[(s) => Math.max(0, y(s) - 0.75), y], [null, (s) => Math.min(y(s), 0.7)]] : [[null, y]];
 		for (const [low, high] of rails) batch.add(open, ribbon(track, [[edge(0), low, 0], [edge(0), high, 1]], span), flank);
 	}
 }
@@ -105,28 +111,31 @@ export function barrier(track, [from, to, side], parts) {
 	}
 }
 
-const TITLES = [['THE ART OF WINDING', '#a3262a'], ['GEARS & SPRINGS', '#22406e'], ['SMALL MACHINES', '#2c5f43'], ['ESCAPEMENTS', '#7a4a1c'], ['TIN & THUNDER', '#c0572a']];
+/** The five books' cloths; art/spine-0 to spine-4 carry their titles. */
+const CLOTHS = ['#a3262a', '#22406e', '#2c5f43', '#7a4a1c', '#c0572a'];
 
 export function stationer(batch) {
-	const shade = film(art.softDot(), { color: '#3a1f0e', opacity: 0.55 });
+	const shade = film(art.drawn('dot'), { color: '#3a1f0e', opacity: 0.55 });
 	const paper = printed(art.drawn('pages'), { roughness: 0.9 });
-	const rule = printed(art.ruler(24), { roughness: 0.5 });
-	const spines = TITLES.map(([title, cloth]) => printed(art.spine(title, cloth), { roughness: 0.6 }));
+	const rule = printed(art.drawn('ruler'), { roughness: 0.5 });
+	const spines = CLOTHS.map((_, k) => printed(art.drawn(`spine-${k}`), { roughness: 0.6 }));
 	const badge = film(art.sign('WINDUP|GP', '#ffffff00', '#23405f', '#23405fdd', [512, 340, 128]), { roughness: 0.3 });
 	const glow = new THREE.MeshBasicMaterial({ color: '#fff0c4', fog: false, toneMapped: false, side: THREE.DoubleSide });
 	const rest = (frame, wide, deep = wide) => batch.within(frame).add(shade, flat(wide, deep), '#ffffff', [0, 0.06, 0]);
 
-	function books(frame, stack) {
-		let y = 0;
-		rest(frame, stack[0][1] * 1.5, stack[0][3] * 1.7);
+	/** `stand` raises the pile on a block, where the road would hide its lowest title. */
+	function books(frame, stack, stand = 0) {
+		let y = stand;
+		rest(frame, 57, 43);
+		if (stand) batch.add(satin, roundedBox(41, stand, 27, 0.3), '#8a5a30', [0, stand / 2, 0]);
 		for (const [title, long, thick, deep, turn] of stack) {
 			batch.within(frame, move(0, y, 0, turn));
-			for (const cover of [0.3, thick - 0.3]) batch.add(satin, roundedBox(long, 0.6, deep, 0.22), TITLES[title][1], [0, cover, 0]);
+			for (const cover of [0.3, thick - 0.3]) batch.add(satin, roundedBox(long, 0.6, deep, 0.22), CLOTHS[title], [0, cover, 0]);
 			batch.add(paper, new THREE.BoxGeometry(long - 1.4, thick - 1.1, deep - 1), '#ffffff', [0, thick / 2, 0.1]);
 			const back = new THREE.CylinderGeometry(thick / 2, thick / 2, long, 14, 1, true, -Math.PI / 2, Math.PI);
-			// The cylinder's height runs along the book: swap its texture axes so the title does too.
+			// The title runs along the book, and is printed as seen from in front so the curve does not stretch it.
 			const { uv } = back.attributes;
-			for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getY(i), uv.getX(i));
+			for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getY(i), 0.5 - 0.5 * Math.cos(uv.getX(i) * Math.PI));
 			batch.add(spines[title], back.rotateZ(Math.PI / 2), '#ffffff', [0, thick / 2, deep / 2 - 0.2], [0, 0, 0], [1, 1, 0.48]);
 			y += thick;
 		}
@@ -174,7 +183,7 @@ export function stationer(batch) {
 	function spool(frame, color) {
 		rest(frame, 15);
 		for (const y of [0.6, 10]) batch.add(satin, lathe([[0, -0.6], [4.6, -0.6], [4.8, -0.2], [4.8, 0.3], [4.4, 0.6], [0, 0.6]], 36), '#d9a566', [0, y, 0]);
-		for (let k = 0; k < 15; k++) batch.add(satin, torus(3.6, 0.34, 5), color, [0, 1.5 + k * 0.56, 0], LYING);
+		batch.add(satin, lathe(Array.from({ length: 57 }, (_, k) => [3.8 + (k % 2) * 0.15, 1.2 + k * 0.146]), 32), color);
 	}
 
 	function wall(frame, long = 58) {

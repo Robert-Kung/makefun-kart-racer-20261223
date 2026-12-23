@@ -6,7 +6,7 @@ const HELD = {
 };
 const PRESSED = {
 	KeyE: 'item', KeyR: 'restart', KeyM: 'mute', KeyP: 'pause', Escape: 'pause',
-	Enter: 'confirm', Digit1: 'circuit0', Digit2: 'circuit1',
+	Enter: 'confirm', Digit1: 'circuit0', Digit2: 'circuit1', Digit3: 'circuit2',
 };
 
 export function createInput(canvas) {

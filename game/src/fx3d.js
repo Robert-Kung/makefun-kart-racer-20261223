@@ -7,7 +7,7 @@ import { gloss, laid, light, metal, printed } from './materials.js';
 import { visualYaw } from './physics.js';
 import { createRandom, hash } from './random.js';
 import { laneAngle, place, shortcutHeight } from './tracks3d.js';
-import { drawn, needle, puff, shout, softDot } from './textures3d.js';
+import { drawn } from './textures3d.js';
 
 const SPARKS = 700;
 const PUFFS = 240;
@@ -15,7 +15,6 @@ const CONFETTI = 260;
 const SKID_QUADS = 1500;
 const REAR = [-0.78, 0.78];
 
-/** World pose of a kart: on the road, up the ramp or in the air, turned by its drift or spin. */
 export function kartPose(track, kart) {
 	const cut = kart.lane === 'cut';
 	const p = place(track, kart.dist, kart.x);
@@ -58,12 +57,12 @@ export function createEffects(scene, track, theme) {
 		scene.add(mesh);
 		return mesh;
 	};
-	const sparks = pool(SPARKS, light(needle(), { side: THREE.DoubleSide }));
+	const sparks = pool(SPARKS, light(drawn('needle'), { side: THREE.DoubleSide }));
 	// Each spark is a white-hot thread inside a wider streak of its tier's colour.
-	const glows = pool(SPARKS, light(softDot(), { side: THREE.DoubleSide, opacity: 0.75 }));
+	const glows = pool(SPARKS, light(drawn('dot'), { side: THREE.DoubleSide, opacity: 0.75 }));
 	glows.renderOrder = 3;
 	sparks.renderOrder = 4;
-	const puffs = pool(PUFFS, new THREE.MeshBasicMaterial({ map: puff(), transparent: true, opacity: 0.34, depthWrite: false }));
+	const puffs = pool(PUFFS, new THREE.MeshBasicMaterial({ map: drawn('puff'), transparent: true, opacity: 0.34, depthWrite: false }));
 	const confetti = pool(CONFETTI, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, fog: false }));
 	const line = place(track, 0);
 	['#ffc42e', '#ffe08a', '#f2a818', '#fff3cf', '#ffb01f'].forEach((tone, t) => {
@@ -80,7 +79,7 @@ export function createEffects(scene, track, theme) {
 	const face = drawn('crate');
 	const crateSkin = printed(face, { roughness: 0.22, metalness: 0.2, envMapIntensity: 0.7, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.12 });
 	const crateShape = roundedBox(2, 2, 2, 0.26);
-	const words = shout('SPIN!', '#ff5a45');
+	const words = drawn('spin');
 	const crates = createBoxes(track).map(({ s, x }) => {
 		const mesh = new THREE.Mesh(crateShape, crateSkin);
 		mesh.castShadow = true;
@@ -97,16 +96,15 @@ export function createEffects(scene, track, theme) {
 		};
 		const kit = {
 			flames: [0, 1].map(() => new THREE.Group().add(cone(0.19, 2, '#ff5a0c', 0.75, 3), cone(0.13, 1.35, '#ffe27a', 1, 4))),
-			stars: [0, 1].map(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(), depthTest: false, depthWrite: false, fog: false, toneMapped: false }))),
+			stars: [0, 1].map(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: drawn('dot'), depthTest: false, depthWrite: false, fog: false, toneMapped: false }))),
 			cap: new Batch().add(metal, lathe([[1.62, 0], [1.68, 0.08], [1.6, 0.18], [1.5, 0.9], [1.3, 1.9], [1, 2.35], [0.5, 2.6], [0, 2.65]], 40), '#f3c04a').build(),
 			bands: [0, 1].map(() => new Batch().add(amber, rod([0, 0, -0.5], [0, 0, 0.5], 0.11)).build()),
 			hooks: new Batch().add(amber, torus(0.95, 0.13, 8, 24), '#ffffff', [0, 0, 0], [Math.PI / 2, 0, 0], [1, 0.45, 1]).build(),
-			swoosh: new THREE.Mesh(new THREE.BufferGeometry(), light(null, { color: '#ff5a45', side: THREE.DoubleSide, opacity: 0.95 })),
+			swoosh: new THREE.Mesh(new THREE.BufferGeometry(), light(null, { color: '#ff6a50', side: THREE.DoubleSide })),
 			shout: new THREE.Sprite(new THREE.SpriteMaterial({ map: words, depthTest: false, depthWrite: false, fog: false, toneMapped: false })),
 		};
 		kit.cap.scale.setScalar(0.34);
 		kit.shout.renderOrder = 6;
-		kit.shout.scale.set(5.8, 2.2, 1);
 		scene.add(...kit.flames, ...kit.stars, kit.cap, ...kit.bands, kit.hooks, kit.swoosh, kit.shout);
 		return kit;
 	});
@@ -141,7 +139,6 @@ export function createEffects(scene, track, theme) {
 		}
 	}
 
-	/** Dust faces the lens. A spark is a streak along its flight as the moving camera sees it. */
 	function drawParticles(camera) {
 		const smoke = theme.smoke.map((tone) => new THREE.Color(tone));
 		const [matrix, side, along, out, color] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Color()];
@@ -196,7 +193,7 @@ export function createEffects(scene, track, theme) {
 		position.needsUpdate = true;
 	}
 
-	function drawKit(race, kart, poses) {
+	function drawKit(race, kart, poses, camera) {
 		const { flames, stars, cap, bands, hooks, swoosh, shout: cry } = kits[kart.id];
 		const pose = poses[kart.id];
 		const flicker = 0.85 + 0.15 * Math.sin(race.time * 90 + kart.id);
@@ -233,10 +230,11 @@ export function createEffects(scene, track, theme) {
 		swoosh.visible = cry.visible = spinning;
 		if (!spinning) return;
 		swoosh.geometry.dispose();
-		swoosh.geometry = new THREE.RingGeometry(2.2, 2.75, 56, 1, 0, Math.max(0.1, kart.spinAngle)).rotateX(-Math.PI / 2);
-		swoosh.position.set(pose.x, pose.y + 0.16, pose.z);
+		swoosh.geometry = new THREE.RingGeometry(2.2, 2.9, 64, 1, 0, Math.max(0.1, kart.spinAngle)).rotateX(-Math.PI / 2);
+		swoosh.position.set(pose.x, pose.y + 0.4, pose.z);
 		swoosh.rotation.y = Math.PI / 2 - pose.yaw;
 		cry.position.set(pose.x, pose.y + 3.3, pose.z);
+		cry.scale.set(5.8, 2.2, 1).multiplyScalar(Math.min(1, camera.position.distanceTo(cry.position) / 16));
 	}
 
 	/** Golden paper falls round the gantry once the player has won. */
@@ -270,7 +268,7 @@ export function createEffects(scene, track, theme) {
 			if (!flying.has(shot)) flying.set(shot, plane ? paperPlane() : inkBlot());
 			const mesh = flying.get(shot);
 			const spent = shot.glance ?? 0;
-			const p = place(track, shot.dist, shot.x + spent * 11, (shot.lane === 'cut' ? shortcutHeight(track, shot.dist) : 0) + (plane ? 1.7 + Math.sin(shot.age * 6) * 0.2 + spent * 8 : 0));
+			const p = place(track, shot.dist, shot.x + spent * 17, (shot.lane === 'cut' ? shortcutHeight(track, shot.dist) : 0) + (plane ? 1.7 + Math.sin(shot.age * 6) * 0.2 + spent * 8 : 0));
 			mesh.position.copy(p);
 			mesh.rotation.set(plane ? 0.3 + spent : 0, -p.heading - spent * 0.9, plane ? Math.sin(shot.age * 8) * 0.25 + spent * 1.2 : 0, 'YXZ');
 			scene.add(mesh);
@@ -282,7 +280,7 @@ export function createEffects(scene, track, theme) {
 		draw(race, poses, camera) {
 			drawParticles(camera);
 			drawSkids(race);
-			for (const kart of race.karts) drawKit(race, kart, poses);
+			for (const kart of race.karts) drawKit(race, kart, poses, camera);
 			drawShots(race);
 			drawConfetti(race);
 			crates.forEach(({ mesh, at }, k) => {

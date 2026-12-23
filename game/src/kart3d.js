@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { DRIFT_TIERS, KART, TAU, clamp } from './config.js';
 import { Batch, ball, cylinder, flat, lathe, loft, plate, roundedBox, torus, tube } from './geo.js';
 import { gloss, laid, light, matte, metal } from './materials.js';
-import { enamel, numberPlate, softDot } from './textures3d.js';
+import { drawn, enamel, numberPlate } from './textures3d.js';
 
 const BRASS = '#dd9d26';
 const CHROME = '#dfe5ea';
@@ -11,7 +11,6 @@ const DARK = '#2a2427';
 const SIDEWAYS = [0, 0, Math.PI / 2];
 const UPRIGHT = [Math.PI / 2, 0, 0];
 const KEY_TILT = (25 * Math.PI) / 180;
-/** The butterfly spans 52% of the kart, so shell, driver and number plate stay in plain view. */
 const BOW = (KART.width * 0.52) / 1.86;
 const WHEELS = [1, -1].flatMap((side) => [{ x: side * 0.76, z: 0.76, r: 0.43, wide: 0.42 }, { x: side * 0.74, z: -0.9, r: 0.35, wide: 0.32, front: true }]);
 
@@ -37,7 +36,6 @@ function buildWheel({ r, wide }) {
 	return batch;
 }
 
-/** The butterfly's outline as a closed tube of light, laid round its edge. */
 function glowRim(shape, radius) {
 	const points = shape.getSpacedPoints(90).slice(0, -1).map(({ x, y }) => new THREE.Vector3(x, y, 0));
 	return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 160, radius, 8, true);
@@ -56,7 +54,7 @@ function sharedParts() {
 		halo: glowRim(bow, 0.19),
 		arc: new THREE.TorusGeometry(1.16, 0.06, 8, 40, 1.5),
 		wheels: [buildWheel(WHEELS[0]), buildWheel(WHEELS[1])],
-		shadow: new THREE.MeshBasicMaterial({ map: softDot(), color: '#140c10', opacity: 0.7, ...laid }),
+		shadow: new THREE.MeshBasicMaterial({ map: drawn('dot'), color: '#140c10', opacity: 0.7, ...laid }),
 	};
 }
 

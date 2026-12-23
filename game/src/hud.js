@@ -152,9 +152,11 @@ function drawCallout(ctx, race, cx) {
 	const call = race.callout;
 	if (!call) return;
 	const age = call.span - call.left;
-	const pop = 1 + 0.45 * Math.max(0, 1 - age * 7);
+	const go = call.text === 'GO!';
+	// Below the minimap, and never wide enough to reach under it.
+	const size = (go ? 120 : Math.min(52, (cx - 230) * 3 / call.text.length)) * (1 + 0.3 * Math.max(0, 1 - age * 7));
 	ctx.globalAlpha = clamp(call.left * 5, 0, 1);
-	centred(ctx, call.text, cx, call.text === 'GO!' ? 352 : 212, (call.text === 'GO!' ? 120 : 60) * pop, call.color, { edge: NAVY, style: ITALIC, width: 0.17 });
+	centred(ctx, call.text, cx, go ? 352 : 282, size, call.color, { edge: NAVY, style: ITALIC, width: 0.17 });
 	ctx.globalAlpha = 1;
 }
 

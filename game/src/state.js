@@ -1,10 +1,10 @@
 // The race itself. stepRace alone changes it, with no clock or global randomness: same seed and input, same race.
-import { COUNTDOWN, DRIFT_TIERS, KART, LAPS, PLAYER, RACERS } from './config.js';
+import { COUNTDOWN, CUP_POINTS, DRIFT_TIERS, KART, LAPS, PLAYER, RACERS } from './config.js';
 import { createRandom } from './random.js';
 import { applyBoost, createKart, stepKart } from './physics.js';
 import { createBoxes, hitKart, stepItems, useItem } from './items.js';
 import { createDriver, driveKart, rivalPace } from './ai.js';
-import { buildTrack, gap, gateOpen, pawAt, shortcutCentre } from './tracks3d.js';
+import { GATE_MOUTH, buildTrack, gap, gateOpen, pawAt, shortcutCentre } from './tracks3d.js';
 
 const IDLE = { throttle: false, brake: false, steer: 0, drift: false, item: false };
 
@@ -12,11 +12,12 @@ export function gridSlot(slot) {
 	return { dist: -5 - Math.floor(slot / 2) * 5.6 - (slot % 2) * 1.6, x: slot % 2 === 0 ? -2.9 : 2.9 };
 }
 
-export function createRace({ circuit = 0, seed = 1, laps = LAPS, autopilot = false } = {}) {
+/** `cup` holds the points scored so far, a list by kart for each circuit raced; every race of a Grand Prix shares it. */
+export function createRace({ circuit = 0, seed = 1, laps = LAPS, autopilot = false, cup = [] } = {}) {
 	const track = buildTrack(circuit);
 	const random = createRandom(seed);
 	const race = {
-		track, random, laps, autopilot, phase: 'countdown', countdown: COUNTDOWN,
+		track, random, laps, autopilot, cup, phase: 'countdown', countdown: COUNTDOWN,
 		time: 0, tick: 0, events: [], shots: [], boxes: createBoxes(track), callout: null, order: [],
 	};
 	race.emit = (type, kart, extra) => race.events.push({ type, id: kart ? kart.id : -1, ...extra });
@@ -24,7 +25,7 @@ export function createRace({ circuit = 0, seed = 1, laps = LAPS, autopilot = fal
 		const slot = gridSlot(id === PLAYER ? 5 : id - 1);
 		return Object.assign(createKart(id, racer, slot.dist, slot.x), {
 			place: id === PLAYER ? 6 : id, lap: 1, lapStart: 0, splits: [], item: null, roulette: 0, incoming: false,
-			finished: false, finishTime: 0, itemsUsed: 0, turbos: 0, cuts: 0, launch: 0,
+			finished: false, finishTime: 0, itemsUsed: 0, turbos: 0, cuts: 0, launch: 0, paceScale: id === PLAYER ? 1 : track.pace,
 		});
 	});
 	race.drivers = race.karts.map((kart) => createDriver(kart.id, random));
@@ -91,7 +92,7 @@ function stepPads(race, kart) {
 function stepBench(race, kart, before) {
 	const { track } = race;
 	const { gate } = track.shortcut;
-	const mouth = gap(track, kart.dist, gate - 15);
+	const mouth = gap(track, kart.dist, gate - GATE_MOUTH);
 	if (gate && kart.lane === 'cut' && mouth >= 0 && mouth < kart.dist - before) {
 		if (gateOpen(race.time)) applyBoost(kart, 1, 1.3, 2);
 		else Object.assign(kart, { v: -13, hop: 0.24, boostTime: 0 });
@@ -137,8 +138,6 @@ const CALLS = {
 	gear: ['CLEAN THROUGH!', '#ffd23f'],
 	clunk: ['CLUNK! WAIT FOR THE GAP', '#ff9a6b'],
 	paw: ['CAT!', '#ffb04a'],
-	sling: ['BOOST!', '#ffb04a'],
-	hit: ['SPIN!', '#ff5a45', 0.8],
 	blocked: ['THIMBLE BLOCKED IT!', '#ffe08a'],
 };
 
@@ -194,5 +193,12 @@ export function stepRace(race, input, dt) {
 
 export function standings(race) {
 	const pace = (kart) => Math.max(20, kart.dist / Math.max(race.time, 1));
-	return race.order.map(({ id, racer, ...kart }, i) => ({ id, racer, place: i + 1, time: kart.finished ? kart.finishTime : race.time + (race.laps * race.track.length - kart.dist) / pace(kart) }));
+	return race.order.map(({ id, racer, ...kart }, i) => ({ id, racer, place: i + 1, points: CUP_POINTS[i], time: kart.finished ? kart.finishTime : race.time + (race.laps * race.track.length - kart.dist) / pace(kart) }));
+}
+
+/** Enters a finished race in the cup, in place of any earlier try at that circuit, and adds each kart's cup total to its row. */
+export function scoreCup(race) {
+	const rows = standings(race);
+	race.cup[race.track.index] = [...rows].sort((a, b) => a.id - b.id).map((row) => row.points);
+	return rows.map((row) => ({ ...row, cup: race.cup.reduce((sum, points) => sum + points[row.id], 0) }));
 }

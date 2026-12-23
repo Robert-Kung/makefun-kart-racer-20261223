@@ -10,7 +10,6 @@ export function createRandom(seed) {
 	};
 }
 
-/** A stateless hash in 0..1, for scenery and sparks that must not disturb the race's own stream. */
 export function hash(n) {
 	let t = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b);
 	t = Math.imul(t ^ (t >>> 13), 0xc2b2ae35);

@@ -25,7 +25,6 @@ export class Batch {
 		return this;
 	}
 
-	/** `cell` splits the merged meshes into map squares that size, so those out of view cost nothing. */
 	build({ cast = true, cell = 0 } = {}) {
 		const group = new THREE.Group();
 		for (const [material, all] of this.parts) {

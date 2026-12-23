@@ -17,12 +17,14 @@
 		<img src="./art/logo-emblem.svg" alt="" width="132" height="132">
 		<div>
 			<h1>WINDUP GP</h1>
-			<p>Six tin karts. Two giant benches. Drift to wind the key, let go to fly.</p>
+			<p>Six tin karts. Three giant benches. Drift to wind the key, let go to fly.</p>
 		</div>
 	</header>
+	<strong>3 CIRCUITS · GRAND PRIX CUP</strong>
 	<div class="circuits" role="group" aria-label="Circuit">
 		<button><small>CIRCUIT 1</small>Drafting Desk<span>Leap the Set-Square Jump</span></button>
 		<button><small>CIRCUIT 2</small>Watchmaker's Loft<span>Time the turning Gear Gate</span></button>
+		<button><small>CIRCUIT 3</small>Tailor's Cutting Mat<span>Ride the Tape Loop bridge</span></button>
 	</div>
 	<button id="start-race" class="go">START RACE</button>
 	<ul class="keys">
@@ -36,6 +38,7 @@
 <section id="pause" class="page" hidden>
 	<div class="card">
 		<h2>PAUSED</h2>
+		<p><b id="sound-line">SOUND: ON</b> · press <kbd>M</kbd></p>
 		<button id="resume" class="go">RESUME</button>
 		<button id="restart-race">RESTART RACE</button>
 		<button id="quit-race">QUIT TO TITLE</button>
@@ -51,9 +54,10 @@
 			</div>
 		</header>
 		<table>
-			<thead><tr><th></th><th>Driver</th><th>Time</th></tr></thead>
+			<thead><tr><th></th><th>Driver</th><th>Time</th><th>Points</th><th>Cup</th></tr></thead>
 			<tbody id="result-rows"></tbody>
 		</table>
+		<p id="result-cup"></p>
 		<ul id="result-splits"></ul>
 		<ul id="result-stats"></ul>
 		<footer>
@@ -63,7 +67,8 @@
 	</div>
 </section>
 
-<p id="status" role="status" aria-live="polite"></p>
+<p id="muted" hidden><img src="./art/mute.svg" alt="" width="22" height="22"> MUTED</p>
+<p id="status" class="sr-only" role="status" aria-live="polite"></p>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

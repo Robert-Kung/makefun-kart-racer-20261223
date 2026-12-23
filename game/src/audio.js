@@ -28,7 +28,6 @@ export function createAudio() {
 		return { source, filter, gain };
 	}
 
-	/** Slides `pitch` from one frequency to another while `gain` dies away, then stops the source. */
 	function sweep(source, pitch, gain, from, to, seconds, volume, at) {
 		pitch.setValueAtTime(from, at);
 		pitch.exponentialRampToValueAtTime(to, at + seconds);

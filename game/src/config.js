@@ -39,7 +39,10 @@ export const KART = {
 /** A hit costs one clean turn of `time` seconds, then `grace` seconds of safety. */
 export const SPIN = { time: 0.68, grace: 0.9, slowTo: 0.38 };
 
-export const ROAD = { half: 6.5, kerb: 1, wall: 10, segment: 2 };
+/** `wall` stops a kart, slewed or not, short of the things that line the bends. */
+export const ROAD = { half: 6.5, kerb: 1, wall: 8.7, segment: 2 };
+/** Grand Prix points for each place. */
+export const CUP_POINTS = [10, 8, 6, 4, 2, 1];
 export const COUNTDOWN = 3.4;
 
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);

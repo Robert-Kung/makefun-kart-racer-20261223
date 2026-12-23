@@ -110,7 +110,6 @@ function stepPlane(race, shot, dt) {
 	return true;
 }
 
-/** The band hauls its owner up to the kart ahead, then snaps and costs that kart some speed. */
 function stepSlingshot(race, shot) {
 	const owner = race.karts[shot.owner];
 	const target = race.karts[shot.target];

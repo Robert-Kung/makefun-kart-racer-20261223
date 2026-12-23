@@ -1,6 +1,6 @@
 // The rival drivers: each reads the road the player sees and returns the same controls.
 import { KART, PLAYER, clamp } from './config.js';
-import { gap, gateOpen, sample, shortcutCentre, wrap } from './tracks3d.js';
+import { GATE_MOUTH, gap, gateOpen, sample, shortcutCentre, wrap } from './tracks3d.js';
 
 const CORNER = 0.0105;
 
@@ -9,7 +9,7 @@ export function createDriver(id, random) {
 }
 
 /** The ramp is always there; the gear gate is worth taking only if its gap will be in line on arrival. */
-const clearAhead = (race, kart, cut) => !cut.gate || gateOpen(race.time + gap(race.track, cut.gate - 15, kart.dist) / Math.max(kart.v * 1.1, 10));
+const clearAhead = (race, kart, cut) => !cut.gate || gateOpen(race.time + gap(race.track, cut.gate - GATE_MOUTH, kart.dist) / Math.max(kart.v * 1.1, 10));
 
 function aimFor(race, kart, driver, look) {
 	const track = race.track;
@@ -62,9 +62,8 @@ export function driveKart(race, kart, driver, dt) {
 	return { throttle: true, brake: false, steer: clamp(steer, -1, 1), drift, item: wantsItem(race, kart, driver, curve) };
 }
 
-/** Rivals ease off when far ahead of the player and dig in when far behind: races stay races. */
 export function rivalPace(race, kart) {
 	if (kart.id === PLAYER) return 1;
 	const lead = kart.dist - race.karts[PLAYER].dist;
-	return 1 - clamp((lead - 12) / 900, -0.035, 0.06);
+	return race.track.pace * (1 - clamp((lead - 12) / 900, -0.035, 0.06));
 }

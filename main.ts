@@ -3,6 +3,7 @@
 // four frames the game rendered itself (see shots.json and game/src/shots.js). The dossier logic
 // below is the make.fun starter's, unchanged.
 // v3.0: 2 circuits (Drafting Desk, Watchmaker's Loft), 6 karts, 3-tier drift winding, 4 items, 1280x800 screenshots.
+// v4.0: 3rd circuit (Tailor's Cutting Mat with the Tape Loop bridge), 3-race Grand Prix Cup points, dark Loft dial road, QA fixes.
 //
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES

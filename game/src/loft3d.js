@@ -1,10 +1,10 @@
-// Circuit 2, the Watchmaker's Loft: lantern light on walnut, a watch-dial road, the timed gear gate and the cat.
+// Circuit 2, the Watchmaker's Loft: lantern light on walnut, a dark watch-dial road, the timed gear gate and the cat.
 import * as THREE from 'three';
 import { TAU } from './config.js';
 import { Batch, ball, cylinder, flat, lathe, loft as shell, plate, rod, roundedBox, torus } from './geo.js';
 import { gloss, laid, matte, metal, printed, satin } from './materials.js';
-import { BRASS, DEEP_BRASS, LYING, PENCILS, arrows, barrier, gear, lane, move, outline, signpost, spot, standing } from './props3d.js';
-import { gateOpen, gateTurn, laneAngle, pawAt, place, shortcutCentre } from './tracks3d.js';
+import { BRASS, DEEP_BRASS, LYING, PENCILS, arrows, barrier, cutLane, gear, lane, move, outline, signpost, spot, standing } from './props3d.js';
+import { GATE_MOUTH, gateOpen, gateTurn, laneAngle, pawAt, place, shortcutCentre } from './tracks3d.js';
 import * as art from './textures3d.js';
 
 const STEEL = '#cfd6dc';
@@ -35,7 +35,6 @@ function lantern(batch, frame, rest) {
 	for (let a = 0; a < TAU - 0.1; a += TAU / 6) batch.add(metal, rod([Math.cos(a) * 4.2, 2, Math.sin(a) * 4.2], [Math.cos(a) * 4.2, 11.8, Math.sin(a) * 4.2], 0.2), BRASS);
 }
 
-/** The glass stands over the road, its lower rim sunk in the bench, so the lens is an arch to drive through. */
 function magnifier(batch, frame) {
 	const glass = new THREE.MeshPhysicalMaterial({ color: '#d8f2ff', transparent: true, opacity: 0.16, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
 	batch.within(frame)
@@ -59,10 +58,9 @@ function pocketWatch(batch, track, rest) {
 }
 
 function layGate(batch, track, rest) {
-	const { start, end, gate } = track.shortcut;
-	const at = (t) => start + (end - start) * t;
-	const centre = (s) => shortcutCentre(track, s) ?? 4.4;
-	lane(batch, track, printed(art.sign('', '#46302a', '', '#553a30', [256, 256, 0])), at(0.02), at(0.98), [BRASS, DEEP_BRASS]);
+	const { gate } = track.shortcut;
+	const { at, centre } = cutLane(track);
+	lane(batch, track, printed(art.sign('', '#c99f62', '', '#8a5a2a', [256, 256, 0])), at(0.02), at(0.98), [BRASS, DEEP_BRASS]);
 	arrows(batch, track, [0.13, 0.2, 0.27].map((t) => [at(t), centre, () => 0.06]));
 	signpost(batch, spot(track, 670, 10.4, 0.25), 'GEAR GATE|TIME IT  ➜', '#6a2418');
 	for (const [s, x, r, high] of [[gate + 26, 36, 12, 10], [gate + 13, 48, 7.4, 6.2], [gate + 58, 34, 7, 5.6]]) gear(batch, spot(track, s, x, 0.35).multiply(standing(0, high, 0)), r);
@@ -88,7 +86,6 @@ function gateWheel(track) {
 	return { wheel, rest: -(spotAt.heading + laneAngle(track, gate)) };
 }
 
-/** The Watchmaker's cat: one great ginger arm with a cream mitten, reaching over the edge of the bench. */
 function catPaw() {
 	const coat = printed(art.drawn('fur'), { roughness: 0.95 });
 	const batch = new Batch()
@@ -119,7 +116,7 @@ function furnish(batch, track, { rest, books, lamp, cup, spool }) {
 /** What moves on this bench: the gate, the watch's hands and the paw with the shadow that foretells it. */
 function enliven(world, track) {
 	const { wheel, rest } = gateWheel(track);
-	const signal = track.shortcut.gate - 17;
+	const signal = track.shortcut.gate - GATE_MOUTH;
 	const post = place(track, signal, shortcutCentre(track, signal) - 4.6);
 	const lampOn = new THREE.Mesh(ball(0.9), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }));
 	lampOn.position.set(post.x, post.y + 4.6, post.z);
@@ -135,7 +132,7 @@ function enliven(world, track) {
 	const home = place(track, s, x);
 	const paw = catPaw();
 	paw.rotation.y = -home.heading - Math.PI / 2;
-	const shade = new THREE.Mesh(flat(11, 9), new THREE.MeshBasicMaterial({ map: art.softDot(), color: '#160c08', ...laid }));
+	const shade = new THREE.Mesh(flat(11, 9), new THREE.MeshBasicMaterial({ map: art.drawn('dot'), color: '#160c08', ...laid }));
 	shade.position.set(home.x, home.y + 0.1, home.z);
 	shade.renderOrder = 2;
 	world.add(wheel, lampOn, paw, shade, ...hands);
@@ -154,11 +151,11 @@ export const loft = {
 	picture: 'loft',
 	light: { sun: '#ffc277', power: 3.7, from: [-0.62, 0.6, 0.36], sky: '#ffdcae', ground: '#6a3a1c', fill: 0.5, rim: '#ff9a4a', fog: '#b9793c' },
 	road: 'road-dial',
-	groove: '66,34,14',
-	kerb: ['#fff1cf', '#cf8a16'],
+	groove: '8,5,4',
+	kerb: ['#fff1cf', '#d9971a'],
 	wood: 'walnut',
-	sheet: () => art.sign('', '#2f5a48', '', '#d9b45a', [1024, 640, 0]),
-	ink: '#5a2c10',
+	sheet: 'sheet-felt',
+	ink: '#ffd675',
 	smoke: ['#fff4e0', '#e2cfb2'],
 	mugs: [[1240, 34, 2.4]],
 	furnish,

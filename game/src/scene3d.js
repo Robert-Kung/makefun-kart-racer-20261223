@@ -11,10 +11,9 @@ const DEG = Math.PI / 180;
 const CHASE = { height: 2.8, back: 6.5, pitch: -9 * DEG, fov: 55, boostFov: 62 };
 const GRID = { height: 5.2, back: 9.5, side: -3.1, yaw: 3.15 * DEG, pitch: -9 * DEG, fov: 55 };
 /** Past the flag the view slides left, clear of the results card. */
-const FINISH = { height: 3.1, back: 6.7, pitch: 4 * DEG, fov: 76, shift: 0.19 };
+const FINISH = { height: 3.1, back: 7.7, pitch: 4 * DEG, fov: 76, shift: 0.19 };
 const SUN_REACH = 46;
 
-/** A studio in miniature for enamel and brass to reflect: bright windows, warm walls, dark floor. */
 function reflections(renderer) {
 	const room = new THREE.Scene();
 	const panel = (color, strength, w, h, ...at) => {
@@ -68,7 +67,6 @@ export function createScene(canvas) {
 	let stage = null;
 	let track = null;
 
-	/** Shows a race's circuit, building its bench the first time, and lights the room for it. */
 	function enter(race) {
 		if (track?.index === race.track.index) return;
 		track = race.track;

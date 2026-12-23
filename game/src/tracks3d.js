@@ -5,10 +5,10 @@ import { ROAD, clamp, lerp, smooth, spline } from './config.js';
 export const SHORTCUT_GAIN = 1.28;
 const LANE_HALF = 3.1;
 
-/** Control points are [east, north, height]; the loop runs clockwise, so most bends go right. */
+/** Control points are [east, north, height]; the loop runs clockwise, so most bends go right. `pace` scales the rivals. */
 export const CIRCUITS = [
 	{
-		name: 'Drafting Desk',
+		name: 'Drafting Desk', pace: 0.993,
 		points: [
 			[-205, -36, 1], [-205, 4, 1], [-205, 42, 1.4], [-202, 80, 2.6], [-170, 118, 4], [-112, 124, 4.5], [-58, 92, 3.4], [-6, 62, 1.8],
 			[54, 62, 1], [104, 92, 1], [160, 124, 1], [216, 108, 1], [234, 54, 1], [200, 8, 1], [146, -14, 1.6],
@@ -19,7 +19,7 @@ export const CIRCUITS = [
 		pads: [[190, 3], [396, -3.6], [752, -3.4], [890, 3.6], [1060, -3], [1190, 3.4]],
 	},
 	{
-		name: "Watchmaker's Loft",
+		name: "Watchmaker's Loft", pace: 0.994,
 		points: [
 			[-60, -142, 1], [-106, -138, 1], [-152, -124, 1.4], [-186, -92, 2.4], [-190, -46, 3.4], [-164, -8, 3.8], [-144, 30, 3], [-144, 74, 2],
 			[-120, 112, 1.4], [-74, 128, 1], [-26, 112, 1], [22, 96, 1], [70, 104, 1], [120, 112, 1], [170, 100, 1], [204, 62, 1], [206, 12, 1], [176, -26, 1],
@@ -29,6 +29,17 @@ export const CIRCUITS = [
 		paw: { s: 650, x: -9.4 },
 		rows: [120, 330, 520, 740, 1000, 1300],
 		pads: [[60, 3], [250, -3.4], [470, 3.2], [900, -3], [1080, 3.2]],
+	},
+	{
+		name: "Tailor's Cutting Mat", pace: 0.984,
+		points: [
+			[-128, -92, 1], [-168, -46, 1], [-204, 2, 1.2], [-226, 54, 2], [-216, 106, 3], [-174, 130, 3.6], [-130, 110, 3.6], [-100, 68, 3],
+			[-66, 30, 2.2], [-18, 10, 1.4], [34, 18, 1], [76, 52, 1], [104, 96, 1], [144, 128, 1], [194, 126, 1], [226, 90, 1],
+			[222, 40, 1.2], [196, -6, 2], [160, -52, 3], [116, -94, 3.6], [62, -128, 3], [2, -146, 2], [-58, -138, 1.2],
+		],
+		shortcut: { from: 635, to: 860, peak: 20, bridge: 5, call: 'TAPE LOOP!' },
+		rows: [110, 330, 540, 720, 930, 1150],
+		pads: [[190, 3], [400, -3.4], [590, 3.2], [900, 3], [1060, -3.2]],
 	},
 ];
 
@@ -153,10 +164,11 @@ export function shortcutCentre(track, s) {
 /** The ramp climbs from RAMP.foot to RAMP.lip of the shortcut's span; karts then fly to RAMP.land. */
 export const RAMP = { foot: 0.2, lip: 0.38, land: 0.58 };
 
-/** Height above the road beside it: of the ramp's deck, then of a kart in the air past its lip. */
+/** Height above the road beside it: of a bridge's arch, or of the ramp's deck and then a kart in the air past its lip. */
 export function shortcutHeight(track, s) {
 	const cut = track.shortcut;
 	const t = (wrap(track, s) - cut.start) / (cut.end - cut.start);
+	if (cut.bridge) return cut.bridge * smooth(0.14, 0.44, t) * (1 - smooth(0.56, 0.86, t));
 	if (t < RAMP.foot || t > RAMP.land) return 0;
 	const climb = (t - RAMP.foot) / (RAMP.lip - RAMP.foot);
 	if (climb <= 1) return cut.ramp * climb * climb * (1.5 - 0.5 * climb);
@@ -166,6 +178,8 @@ export function shortcutHeight(track, s) {
 
 /** The gear gate ticks like an escapement: it rests with its gap in line, then turns half a circle to the next. */
 const GATE = { period: 4.6, rest: 2.8 };
+/** A kart meets the gate this far before its hub, with its nose at the rim. */
+export const GATE_MOUTH = 17;
 export const gateTurn = (time) => Math.PI * smooth(GATE.rest, GATE.period, wrapTime(time, GATE.period));
 export const gateOpen = (time) => Math.abs(Math.sin(gateTurn(time))) < 0.24;
 const wrapTime = (time, period) => ((time % period) + period) % period;

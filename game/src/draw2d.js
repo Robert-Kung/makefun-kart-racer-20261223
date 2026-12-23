@@ -56,8 +56,8 @@ export function blend(ctx, span, stops) {
 }
 
 /** Bold text, outlined when `edge` is given so it reads over anything. */
-export function label(ctx, text, x, y, size, color, { align = 'left', base = 'alphabetic', edge, width = 0.16, style = '900', font = FONT, spacing = 0 } = {}) {
-	ctx.font = `${style} ${size}px ${font}`;
+export function label(ctx, text, x, y, size, color, { align = 'left', base = 'alphabetic', edge, width = 0.16, style = '900', spacing = 0 } = {}) {
+	ctx.font = `${style} ${size}px ${FONT}`;
 	ctx.letterSpacing = `${spacing}px`;
 	ctx.textAlign = align;
 	ctx.textBaseline = base;
