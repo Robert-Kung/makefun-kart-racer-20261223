@@ -1,7 +1,7 @@
 // Items: the comeback table, the roulette, and everything thrown. A shot always warns its target first.
 import { ITEMS, ITEM_IDS, ROULETTE_TIME } from './config.js';
-import { applyBoost, isSpinning, startSpin } from './physics.js';
-import { gap, sample, shortcutCentre } from './tracks3d.js';
+import { applyBoost, isSpinning, startSpin } from './drift-winds-the-key.js';
+import { gap, sample, shortcutCentre } from './three-giant-workbenches.js';
 
 const LOCK_TIME = 0.55;
 const PLANE_SPEED = 66;

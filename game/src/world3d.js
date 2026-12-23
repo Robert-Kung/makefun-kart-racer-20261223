@@ -5,9 +5,9 @@ import { Batch, flat, ribbon, roundedBox, tube } from './geo.js';
 import { film, metal, printed, satin } from './materials.js';
 import { PENCILS, arrows, eraser, move, pencil, spot, standing, stationer } from './props3d.js';
 import { gridSlot } from './state.js';
-import { place, shortcutCentre } from './tracks3d.js';
+import { place, shortcutCentre } from './three-giant-workbenches.js';
 import { desk } from './desk3d.js';
-import { loft } from './loft3d.js';
+import { loft } from './gear-gate-and-cat-paw.js';
 import { tailor } from './tailor3d.js';
 import * as art from './textures3d.js';
 

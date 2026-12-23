@@ -1,7 +1,7 @@
 // Geometry builders, and a Batch that bakes many coloured parts into one mesh per material.
 import * as THREE from 'three';
 import { lerp, spline } from './config.js';
-import { place } from './tracks3d.js';
+import { place } from './three-giant-workbenches.js';
 
 const vector = (p) => new THREE.Vector3(...p);
 

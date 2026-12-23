@@ -1,10 +1,10 @@
 // The race itself. stepRace alone changes it, with no clock or global randomness: same seed and input, same race.
 import { COUNTDOWN, CUP_POINTS, DRIFT_TIERS, KART, LAPS, PLAYER, RACERS } from './config.js';
 import { createRandom } from './random.js';
-import { applyBoost, createKart, stepKart } from './physics.js';
-import { createBoxes, hitKart, stepItems, useItem } from './items.js';
+import { applyBoost, createKart, stepKart } from './drift-winds-the-key.js';
+import { createBoxes, hitKart, stepItems, useItem } from './rubberband-and-hazards.js';
 import { createDriver, driveKart, rivalPace } from './ai.js';
-import { GATE_MOUTH, buildTrack, gap, gateOpen, pawAt, shortcutCentre } from './tracks3d.js';
+import { GATE_MOUTH, buildTrack, gap, gateOpen, pawAt, shortcutCentre } from './three-giant-workbenches.js';
 
 const IDLE = { throttle: false, brake: false, steer: 0, drift: false, item: false };
 
@@ -150,7 +150,7 @@ function callPlayerMoments(race) {
 		if (type === 'shortcut') kart.cuts += 1;
 		if (type === 'go') say('GO!', '#ffd23f', 1.2);
 		if (event.id !== PLAYER) continue;
-		if (type === 'miniturbo') say(`${DRIFT_TIERS[event.tier - 1].name} TURBO!`, DRIFT_TIERS[event.tier - 1].color);
+		if (type === 'miniturbo') say(event.perfect ? 'PERFECT WIND!' : `${DRIFT_TIERS[event.tier - 1].name} TURBO!`, DRIFT_TIERS[event.tier - 1].color);
 		if (type === 'lap') say(event.lap === race.laps ? 'FINAL LAP!' : `LAP ${event.lap}`, '#fff4e0', 1.4);
 		if (type === 'shortcut') say(race.track.shortcut.call, '#9be564');
 		if (CALLS[type]) say(...CALLS[type]);

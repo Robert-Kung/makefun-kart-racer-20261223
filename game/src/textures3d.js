@@ -8,7 +8,7 @@ let anisotropy = 8;
 export const setAnisotropy = (value) => (anisotropy = value);
 
 /** Paints a canvas and wraps it as a tiling texture. `flip` false puts v = 0 at the top. */
-function paint(w, h, draw, flip = true) {
+export function paint(w, h, draw, flip = true) {
 	const canvas = document.createElement('canvas');
 	canvas.width = w;
 	canvas.height = h;

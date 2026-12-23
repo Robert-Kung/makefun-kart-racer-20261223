@@ -1,6 +1,6 @@
 // How a kart moves, in road space: `dist` along the circuit, `x` metres right of centre, `psi` heading against the road.
-import { DRIFT_TIERS, KART, ROAD, SPIN, TAU, clamp } from './config.js';
-import { SHORTCUT_GAIN, sample, shortcutCentre, wrap } from './tracks3d.js';
+import { DRIFT_TIERS, KART, OVERWIND, ROAD, SPIN, TAU, clamp } from './config.js';
+import { SHORTCUT_GAIN, sample, shortcutCentre, wrap } from './three-giant-workbenches.js';
 
 export const createKart = (id, racer, dist, x) => ({
 	id, racer, dist, x, v: 0, psi: 0, steer: 0, lane: 'road', offroad: false, hop: 0,
@@ -50,7 +50,7 @@ function stepDrift(kart, control, curve, dt, emit) {
 		const tier = DRIFT_TIERS[kart.driftTier - 1];
 		if (tier) {
 			applyBoost(kart, tier.boost, tier.power, kart.driftTier);
-			emit('miniturbo', kart, { tier: kart.driftTier });
+			emit('miniturbo', kart, { tier: kart.driftTier, perfect: kart.driftTier === 3 && kart.driftCharge <= OVERWIND.at });
 		}
 		cancelDrift(kart);
 	} else {
@@ -89,7 +89,8 @@ function stepHeading(kart, control, curve, dt) {
 	const bend = kart.lane === 'cut' ? 0 : curve;
 	const turn = spinning ? 0 : yaw - bend * kart.v * (1 - KART.assist);
 	kart.psi = clamp(kart.psi + (turn - kart.psi * KART.centring) * dt, -0.6, 0.6);
-	const slide = Math.max(0, Math.abs(bend) * kart.v * kart.v - (kart.driftDir ? KART.gripDrift : KART.gripNormal)) * 0.22;
+	const grip = kart.driftDir ? KART.gripDrift * (kart.driftCharge > OVERWIND.at ? OVERWIND.grip : 1) : KART.gripNormal;
+	const slide = Math.max(0, Math.abs(bend) * kart.v * kart.v - grip) * 0.22;
 	return Math.sin(kart.psi) * kart.v - Math.sign(bend) * slide;
 }
 

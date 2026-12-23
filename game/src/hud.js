@@ -1,8 +1,8 @@
 // The dashboard over the race, on its own canvas, 800 units high.
-import { DRIFT_TIERS, ITEMS, ITEM_IDS, PLAYER, ROAD, TAU, clamp, formatTime, ordinal } from './config.js';
+import { DRIFT_TIERS, ITEMS, ITEM_IDS, OVERWIND, PLAYER, ROAD, TAU, clamp, formatTime, ordinal } from './config.js';
 import { blend, disc, fill, label, line, panel, poly } from './draw2d.js';
 import { hash } from './random.js';
-import { CIRCUITS, wrap } from './tracks3d.js';
+import { CIRCUITS, wrap } from './three-giant-workbenches.js';
 
 const PAPER = 'rgba(253,247,232,0.96)';
 const INK = 'rgba(26,36,58,0.88)';
@@ -96,11 +96,18 @@ function drawDial(ctx, race, kart, right) {
 		arc(i, 1, alpha(tier.color, 0.25));
 		arc(i, clamp((kart.driftCharge - marks[i]) / (tier.at - marks[i]), 0, 1), tier.color);
 	});
+	const notch = (part, color, width) => {
+		const a = sweep * (2 / 3 + 0.508 + 0.317 * part);
+		line(ctx, [r - 24, r - 2].map((d) => [cx + Math.cos(a) * d, cy + Math.sin(a) * d]), color, width);
+	};
+	const over = kart.driftCharge > OVERWIND.at;
+	notch(1, '#e01b1b', over ? 9 : 5);
+	if (kart.driftTier === 3 && !over) notch((kart.driftCharge - marks[3]) / (OVERWIND.at - marks[3]), '#ffffff', 4);
 	centred(ctx, String(Math.round(Math.abs(kart.v) * 3.6)), cx, cy + 20, 62, boosting ? '#e2480f' : NAVY, { style: ITALIC });
 	centred(ctx, 'KM/H', cx, cy + 43, 19, '#7a6a5a');
 	const tier = DRIFT_TIERS[kart.driftTier - 1];
 	if (!boosting && !kart.driftDir) return;
-	const [text, color] = boosting ? ['BOOST!', '#ff6a1c'] : tier ? [`WOUND ×${kart.driftTier}`, tier.color] : ['WINDING', NAVY];
+	const [text, color] = boosting ? ['BOOST!', '#ff6a1c'] : over ? ['OVERWOUND', RED] : tier ? [`WOUND ×${kart.driftTier}`, tier.color] : ['WINDING', NAVY];
 	panel(ctx, cx - 74, cy + 62, 148, 34, 17, color, '#fff8e6', 3);
 	centred(ctx, text, cx, cy + 87, 24, '#ffffff', { edge: 'rgba(60,20,30,0.55)', width: 0.12 });
 }
@@ -108,7 +115,7 @@ function drawDial(ctx, race, kart, right) {
 function drawMinimap(ctx, race, right) {
 	const [size, wide, y0] = [136, 184, 34];
 	const x0 = right - 20 - (wide + size) / 2;
-	card(ctx, right - 20 - wide, 18, wide, size + 68, 12);
+	card(ctx, right - 20 - wide, 18, wide, size + 90, 12);
 	for (let k = 1; k < 9; k++) fill(ctx, '#4a96be33', right - 20 - wide + k * 20.4, 24, 1, size + 14);
 	for (let k = 1; k < 8; k++) fill(ctx, '#4a96be33', right - 14 - wide, 18 + k * 20.4, wide - 12, 1);
 	const { track } = race;
@@ -136,7 +143,9 @@ function drawMinimap(ctx, race, right) {
 	}
 	const cx = right - 20 - wide / 2;
 	centred(ctx, track.name.toUpperCase(), cx, y0 + size + 22, 18, RED);
-	centred(ctx, `CIRCUIT ${track.index + 1} OF ${CIRCUITS.length}`, cx, y0 + size + 42, 16, NAVY);
+	centred(ctx, `CIRCUIT ${track.index + 1} OF ${CIRCUITS.length}`, cx, y0 + size + 41, 16, NAVY);
+	panel(ctx, cx - 87, y0 + size + 48, 174, 18, 9, NAVY);
+	centred(ctx, '3 WORKBENCHES · 3 SHORTCUTS · CUP', cx, y0 + size + 60.5, 9.7, '#fff8e6');
 }
 
 function drawWarning(ctx, race, kart, cx) {

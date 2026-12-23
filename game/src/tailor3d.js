@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ball, cylinder, lathe, plate, rod, torus, tube } from './geo.js';
 import { gloss, matte, metal, printed, satin } from './materials.js';
 import { BRASS, DEEP_BRASS, LYING, arrows, barrier, cutLane, lane, move, outline, signpost, spot } from './props3d.js';
-import { place, shortcutHeight } from './tracks3d.js';
+import { place, shortcutHeight } from './three-giant-workbenches.js';
 import * as art from './textures3d.js';
 
 const [CRIMSON, SAFFRON, COBALT] = ['#d01f3c', '#f7a90c', '#1f5fd6'];

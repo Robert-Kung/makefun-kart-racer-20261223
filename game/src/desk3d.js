@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { roundedBox } from './geo.js';
 import { metal, printed } from './materials.js';
 import { ALUMINIUM, BLUE, PENCILS, arrows, barrier, cutLane, eraser, facing, gear, lane, move, pencil, signpost, spot } from './props3d.js';
-import { RAMP, place, shortcutHeight } from './tracks3d.js';
+import { RAMP, place, shortcutHeight } from './three-giant-workbenches.js';
 import * as art from './textures3d.js';
 
 /** A brushed set-square laid as a ramp, a gap to fly, a blueprint landing. */

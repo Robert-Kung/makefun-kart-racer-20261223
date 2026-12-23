@@ -6,7 +6,7 @@ import { createScene } from './scene3d.js';
 import { drawHud } from './hud.js';
 import { loadDrawings } from './textures3d.js';
 import { createScreens } from './screens.js';
-import { CIRCUITS } from './tracks3d.js';
+import { CIRCUITS } from './three-giant-workbenches.js';
 import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TAU } from './config.js';
 import { ball, cylinder, flat, lathe, plate, ribbon, rod, roundedBox, torus, tube } from './geo.js';
 import { film, gloss, matte, metal, printed, satin } from './materials.js';
-import { RAMP, place, shortcutCentre, shortcutHeight } from './tracks3d.js';
+import { RAMP, place, shortcutCentre, shortcutHeight } from './three-giant-workbenches.js';
 import * as art from './textures3d.js';
 
 export const BRASS = '#eab23a';

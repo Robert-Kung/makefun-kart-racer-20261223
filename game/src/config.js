@@ -31,6 +31,9 @@ export const DRIFT_TIERS = [
 	{ name: 'VIOLET', at: 1.9, boost: 1.65, power: 1.32, color: '#8a2be8', core: '#f1dcff' },
 ];
 
+/** Overwound past this charge: no PERFECT WIND, less grip. */
+export const OVERWIND = { at: 3.2, grip: 0.92 };
+
 export const KART = {
 	topSpeed: 40, accel: 21, brake: 38, drag: 7, yawRate: 1.25, driftYaw: 1.35, assist: 0.2,
 	centring: 1.7, gripNormal: 19, gripDrift: 34, minDriftSpeed: 14, offroadCap: 0.5, width: 1.9, length: 2.5,

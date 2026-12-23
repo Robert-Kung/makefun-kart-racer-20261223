@@ -1,6 +1,6 @@
 // The rival drivers: each reads the road the player sees and returns the same controls.
 import { KART, PLAYER, clamp } from './config.js';
-import { GATE_MOUTH, gap, gateOpen, sample, shortcutCentre, wrap } from './tracks3d.js';
+import { GATE_MOUTH, gap, gateOpen, sample, shortcutCentre, wrap } from './three-giant-workbenches.js';
 
 const CORNER = 0.0105;
 

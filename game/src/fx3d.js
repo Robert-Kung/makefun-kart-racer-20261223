@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { DRIFT_TIERS, TAU } from './config.js';
 import { Batch, ball, lathe, plate, rod, roundedBox, torus } from './geo.js';
-import { createBoxes } from './items.js';
+import { createBoxes } from './rubberband-and-hazards.js';
 import { gloss, laid, light, metal, printed } from './materials.js';
-import { visualYaw } from './physics.js';
+import { visualYaw } from './drift-winds-the-key.js';
 import { createRandom, hash } from './random.js';
-import { laneAngle, place, shortcutHeight } from './tracks3d.js';
-import { drawn } from './textures3d.js';
+import { laneAngle, place, shortcutHeight } from './three-giant-workbenches.js';
+import { drawn, paint } from './textures3d.js';
+import { blend, fill, line } from './draw2d.js';
 
 const SPARKS = 700;
 const PUFFS = 240;
@@ -24,12 +25,29 @@ export function kartPose(track, kart) {
 
 const onKart = (pose, x, y, z) => [pose.x + Math.cos(pose.yaw) * x - Math.sin(pose.yaw) * z, pose.y + pose.raised + y, pose.z + Math.sin(pose.yaw) * x + Math.cos(pose.yaw) * z];
 
+/** Ruled notebook paper, shaded into its centre crease. */
+let page;
+const notebook = () => (page ??= paint(256, 256, (ctx) => {
+	fill(ctx, '#fffef8');
+	for (let y = 14; y < 256; y += 22) fill(ctx, '#3d86d8', 0, y, 256, 5);
+	for (const side of [-1, 1]) {
+		fill(ctx, '#e23b3b', 126 + side * 62, 0, 5, 256);
+		line(ctx, [[128, 0], [128 + side * 100, 256]], '#8b9bb5', 3);
+	}
+	fill(ctx, blend(ctx, [84, 0, 172, 0], ['#3a4a6a00', '#3a4a6acc', '#3a4a6a00']));
+	fill(ctx, '#2a3854', 126, 0, 4, 256);
+}));
+
 function paperPlane() {
 	const geometry = new THREE.BufferGeometry();
 	const [nose, left, right, inLeft, inRight, keel] = [[0, 0, -1.5], [-1.15, 0.26, 1.2], [1.15, 0.26, 1.2], [-0.12, 0.1, 1.2], [0.12, 0.1, 1.2], [0, -0.5, 1.2]];
 	geometry.setAttribute('position', new THREE.Float32BufferAttribute([nose, left, inLeft, nose, inRight, right, nose, inLeft, keel, nose, keel, inRight].flat(), 3));
+	const at = geometry.attributes.position;
+	const uv = Array.from({ length: 24 }, (_, i) => (i % 2 ? (1.2 - at.getZ(i >> 1)) / 2.7 : 0.5 + at.getX(i >> 1) / 2.4));
+	geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
 	geometry.computeVertexNormals();
-	const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#fbfdff', emissive: '#8fc4ee', emissiveIntensity: 0.25, side: THREE.DoubleSide }));
+	const map = notebook();
+	const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.25, side: THREE.DoubleSide }));
 	mesh.scale.setScalar(1.7);
 	mesh.castShadow = true;
 	return mesh;

@@ -5,7 +5,7 @@ import { createEffects, kartPose } from './fx3d.js';
 import { createKartModel, poseKart } from './kart3d.js';
 import { buildWorld } from './world3d.js';
 import { setAnisotropy } from './textures3d.js';
-import { headingAt, place, sample, wrapAngle } from './tracks3d.js';
+import { headingAt, place, sample, wrapAngle } from './three-giant-workbenches.js';
 
 const DEG = Math.PI / 180;
 const CHASE = { height: 2.8, back: 6.5, pitch: -9 * DEG, fov: 55, boostFov: 62 };

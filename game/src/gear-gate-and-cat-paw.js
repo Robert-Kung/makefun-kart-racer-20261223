@@ -4,7 +4,7 @@ import { TAU } from './config.js';
 import { Batch, ball, cylinder, flat, lathe, loft as shell, plate, rod, roundedBox, torus } from './geo.js';
 import { gloss, laid, matte, metal, printed, satin } from './materials.js';
 import { BRASS, DEEP_BRASS, LYING, PENCILS, arrows, barrier, cutLane, gear, lane, move, outline, signpost, spot, standing } from './props3d.js';
-import { GATE_MOUTH, gateOpen, gateTurn, laneAngle, pawAt, place, shortcutCentre } from './tracks3d.js';
+import { GATE_MOUTH, gateOpen, gateTurn, laneAngle, pawAt, place, shortcutCentre } from './three-giant-workbenches.js';
 import * as art from './textures3d.js';
 
 const STEEL = '#cfd6dc';

@@ -1,7 +1,7 @@
 // The HTML pages over the canvas: title, pause, and the results card.
 import { PLAYER, formatTime, ordinal } from './config.js';
 import { scoreCup } from './state.js';
-import { CIRCUITS } from './tracks3d.js';
+import { CIRCUITS } from './three-giant-workbenches.js';
 
 const byId = (id) => document.getElementById(id);
 
@@ -33,6 +33,7 @@ export function createScreens(handlers) {
 		const champion = rows.reduce((a, b) => (b.cup > a.cup ? b : a));
 		const done = Object.keys(race.cup).length;
 		byId('result-cup').textContent = done === CIRCUITS.length ? `${champion.racer.driver.toUpperCase()} WINS THE GRAND PRIX CUP!` : `GRAND PRIX CUP · ${done} OF ${CIRCUITS.length} RACED`;
+		byId('next-circuit').textContent = done === CIRCUITS.length ? 'NEW CUP' : 'NEXT CIRCUIT';
 		const best = Math.min(...kart.splits);
 		byId('result-splits').innerHTML = kart.splits.map((split, i) => `<li class="${split === best ? 'best' : ''}"><small>LAP ${i + 1}</small>${formatTime(split)}</li>`).join('');
 		byId('result-stats').innerHTML = [['Drift boosts', kart.turbos], ['Shortcuts', kart.cuts], ['Items used', kart.itemsUsed]].map(([name, value]) => `<li><b>${value}</b>${value === 1 ? name.replace(/s\b/, '') : name}</li>`).join('');
